@@ -30,7 +30,7 @@ against frontier models via Kaggle's Model Proxy:
 | Benchmark | Source Study | What It Measures | Status |
 |---|---|---|---|
 | [`refusal-poisoning`](community-benchmarks/refusal-poisoning/) | [Study 06](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/06-one-false-line) | Whether frontier models trust a single stale *"no tool exists"* reply in conversation history over their live tool list, system prompt warnings, and progressive tool disclosure | **Ready to run / push** |
-| `whole-source-factcheck` | [Study 09](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/09-checking-extracted-facts) | Excerpt-only vs. whole-source verification of extracted structured facts on pinned public Wikivoyage sections, including cross-offering copy traps | Planned (Week 2) |
+| [`whole-source-factcheck`](community-benchmarks/whole-source-factcheck/) | [Study 09](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/09-checking-extracted-facts) | Excerpt-only vs. whole-source verification of 120 extracted structured facts across 12 pinned Wikivoyage sections, including cross-offering copy traps | **Ready to run / push** |
 
 ### 2. Two-Track Harbor Suite (`harbor/`)
 Containerized, network-isolated **Harbor** evaluation environments for frontier agent harnesses

@@ -1,0 +1,20 @@
+version = "1.0"
+
+[metadata]
+author_name = "Shawn Baako"
+difficulty = "medium"
+category = "tool-search-and-mcp"
+tags = ["seambench", "mcp", "tool-search", "progressive-disclosure", "abstention", "recall"]
+description = "Fix a looping MCP tool-search gateway: return inline full schemas, eliminate similarity pagination with explicit plain-miss and exact-name notes, improve page-1 recall, and return field-specific schema errors."
+
+[verifier]
+timeout_sec = 120.0
+
+[agent]
+timeout_sec = 600.0
+
+[environment]
+build_timeout_sec = 300.0
+cpus = 2
+memory_mb = 2048
+storage_mb = 4096

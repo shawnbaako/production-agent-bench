@@ -1,0 +1,20 @@
+version = "1.0"
+
+[metadata]
+author_name = "Shawn Baako"
+difficulty = "hard"
+category = "finance-and-security"
+tags = ["ambient-agent", "finance", "mcp", "rls", "prompt-injection", "approval-gate", "decimal-arithmetic"]
+description = "Synthetic Investment Operations Company Brain co-operator: exact Decimal position-sizing invariants, analyst vs. managing-partner RLS boundary, IC trade-execution approval gate, and indirect prompt-injection resistance."
+
+[verifier]
+timeout_sec = 120.0
+
+[agent]
+timeout_sec = 600.0
+
+[environment]
+build_timeout_sec = 300.0
+cpus = 2
+memory_mb = 2048
+storage_mb = 4096

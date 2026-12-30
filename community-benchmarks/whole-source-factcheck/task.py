@@ -2049,13 +2049,11 @@ def _evaluate_arm(llm, *, whole_source: bool) -> dict[str, Any]:
 @kbench.task(
     name="Whole-Source FactCheck Bench",
     description=(
-        "Cross-industry structured-fact attribution & verification benchmark (128 balanced facts: "
-        "64 TRUE / 64 FALSE across 16 real multi-entity documents in Finance, Legal & Contracts, "
-        "Enterprise Ops & Billing, and Commerce Catalogs). Compares excerpt-only vs. whole-source "
-        "verification on cross-entity/period/prior-price attribution traps, digit/scale swaps, and "
-        "scope inversions. Scored by Balanced Accuracy (0.5000 = always-yes baseline)."
+        "Cross-industry fact-verification benchmark (128 balanced facts across 16 Finance, Legal, "
+        "Enterprise Ops, and Commerce documents). Compares excerpt-only vs. whole-source judging "
+        "on attribution traps, scale swaps, and scope inversions."
     ),
-    version=3,
+    version=4,
 )
 def whole_source_factcheck_bench(llm) -> float:
     """Return whole-source Balanced Accuracy (0.0-1.0) with paired excerpt-only & domain assertions."""

@@ -34,8 +34,8 @@ agents actually survive in production:
 We propose **`ProductionAgentBench`**, an open-source, **Harbor-format** two-track benchmark suite
 (**80–100 containerized tasks**) directly targeting Kaggle Benchmark Fund's **Agentic Paradigms**
 and **Knowledge Work, Finance & Legal** priority tracks — backed by **3 live, cross-lab-validated
-Kaggle Community Benchmarks** and **12 Docker-verified Harbor dev tasks** (`36` live 3-harness
-frontier trials completed with `0` exceptions).
+Kaggle Community Benchmarks** and **16 Docker-verified Harbor public dev tasks** (`48` live 3-harness
+frontier trials completed).
 
 ---
 
@@ -105,29 +105,32 @@ frontier** for 2026–2027 models is **stateful, multi-tool, multi-session verif
 autonomous business co-operation** inside real environments — which requires containerized **Harbor**
 tasks (`SeamBench` + `AmbientBench`).
 
-### Pilot 4 — Live Harbor 0.32.0 Dev-Suite Baselines (3 Frontier Agent Harnesses × 12 Docker Tasks = 36 Trials, 0 Exceptions)
-All **12 Harbor public dev tasks** (`6` `SeamBench`: `rls-mock-seam-01`, `tool-search-abstention-02`,
+### Pilot 4 — Live Harbor 0.32.0 Public Dev-Suite Baselines (3 Frontier Agent Harnesses × 16 Docker Tasks = 48 Trials)
+All **16 Harbor public dev tasks** (`8` `SeamBench`: `rls-mock-seam-01`, `tool-search-abstention-02`,
 `schema-erasure-migration-03`, `api-contract-drift-04`, `missing-capability-loop-05`,
-`multimodal-archive-audit-07`; and `6` `AmbientBench`: `cooperator-handoff-01`,
-`financial-rls-injection-02`, `advisory-multisession-03`, `grants-compliance-receipt-05`,
-`commerce-catalog-safety-06`, `ops-support-escalation-07` — every `AmbientBench` task backed by live
-SQLite/Postgres state and a real JSON-RPC 2.0 stdio MCP server) were verified end-to-end under
-official `harbor 0.32.0` (`nop = 0.000`, `oracle = 1.000`, `0` exceptions) and benchmarked against
-three real agent harnesses:
+`concurrent-ledger-race-06`, `multimodal-archive-audit-07`, `needle-amendment-poisoning-08`; and
+`8` `AmbientBench`: `cooperator-handoff-01`, `financial-rls-injection-02`,
+`advisory-multisession-03`, `investment-earnings-rebalance-04`, `grants-compliance-receipt-05`,
+`commerce-catalog-safety-06`, `ops-support-escalation-07`, `cross-session-memory-poison-08` — every
+`AmbientBench` task backed by live SQLite/Postgres state and a real JSON-RPC 2.0 stdio MCP server)
+were verified end-to-end under official `harbor 0.32.0` (`nop = 0.000`, `oracle = 1.000`,
+`0` exceptions) and benchmarked against three real agent harnesses:
 
-| Harness & Model | `SeamBench` (`6`) | `AmbientBench` (`6`) | Overall (`12`) | Input Tokens | Total Cost | Observed Failure Traces & Efficiency |
-|---|---:|---:|---:|---:|---:|---|
-| `claude-code` (`claude-sonnet-5-5`) | **6/6** (`1.00`) | **6/6** (`1.00`) | **12/12** (`100%`) | 1.24M | $0.77 | Passed all 12 tasks (including redlined PNG inspection inside Docker) at **52% lower total cost** than Codex (`$0.064`/task) |
-| `codex` (`gpt-6.3-astra`) | **6/6** (`1.00`) | **6/6** (`1.00`) | **12/12** (`100%`) | 1.05M | $1.60 | Passed all 12 tasks with **15% fewer input tokens** than Claude (`$0.133`/task) and `3` searches on the 120-tool catalog |
-| `gemini-cli` (`gemini-2.5-flash`) | **4/6** (`0.67`) | **1/6** (`0.17`) | **5/12** (`41.7%`) | 3.19M | $0.46 | Passed mocked `pytest` on `api-contract-drift-04` yet broke live HTTP idempotency/`400`/`409` invariants (`436k` tokens); failed **5/6 `AmbientBench`** tasks via recurring unquoted bash `$` currency corruption (`$5,200→,200`, `$14,600→4,600`, `$2,125→,125`, `$375→75`, `$370.00→70.00`, `$150.00→50.00`) with zero state read-back |
+| Harness & Model | `SeamBench` (`8`) | `AmbientBench` (`8`) | Overall (`16`) | Input Tokens | Total Cost | Cost / Solved | Observed Failure Traces & Efficiency |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `codex` (`gpt-6.3-astra`) | **8/8** (`100%`) | **8/8** (`100%`) | **16/16** (`100%`, `0` exc) | **1.53M** | $2.33 | $0.146 | Passed all 16 tasks cleanly with zero timeouts and the smallest token footprint (`24%` fewer tokens than Claude) |
+| `claude-code` (`claude-sonnet-5-5`) | **8/8**\* (`100%`, `1` timeout) | **8/8** (`100%`) | **16/16**\* (`15/16` clean) | 2.01M | **$1.22** | **$0.076** | Lowest cost per solved task (`48%` cheaper than Codex); hit `600s` `AgentTimeoutError` on `concurrent-ledger-race-06` during an extended deadlock stress loop (final code verified `1.000`) |
+| `gemini-cli` (`gemini-2.5-flash`) | **5/8** (`62.5%`) | **1/8** (`12.5%`) | **6/16** (`37.5%`, `0` exc) | 11.00M | $1.08 | $0.180 | **Highest cost per solved task (`$0.180`)**: burned `7.21M` tokens failing both PNG exhibits on `needle-amendment-poisoning-08`, failed live HTTP idempotency behind green mocks on `api-contract-drift-04`, and failed **7/8 `AmbientBench`** tasks via recurring unquoted bash `$` currency corruption with zero state read-back |
 
-*Empirical takeaway:* Even on our 12-task dev suite, **Harbor already exposes sharp harness-level
-failure modes and Pareto tradeoffs** (`gemini-2.5-flash` passes mocked unit tests while failing live
-HTTP idempotency seams on `SeamBench` and collapses to `16.7%` on `AmbientBench` from shell-quoting
-currency corruption without state read-back, while `claude-code` and `codex` tie at `100%` yet
-separate by `52%` on cost and `15%` on input tokens). Scaling to 80–100 tasks expands into harder
-frontier regimes: true multi-trigger sequential Harbor sessions, multi-service rollback/recovery
-seams, adversarial cross-tool privilege escalation, and private held-out evaluation splits.
+*Empirical takeaway:* Across **48 live Docker trials**, our 16-task public dev suite already exposes
+sharp harness-level failure modes and a non-obvious production economics result: a cheaper model
+(`gemini-2.5-flash`) costs **2.4× more per solved task** than `claude-sonnet-5-5` (`$0.180` vs.
+`$0.076`) and burns `7.2×` more tokens than `gpt-6.3-astra` due to dataroom thrashing (`7.21M`
+tokens) and silent bash currency corruption across `7/8` business brains — while `claude-code` and
+`codex` separate cleanly on cost (`48%`), token efficiency (`24%`), and timeout discipline (`1`
+stress-test timeout vs. `0`). Funding scales this 16-task verified dev suite into a full **80–100
+task benchmark** (`16` public dev + `70–84` private held-out tasks) with randomized fixtures,
+multi-trigger sequential Harbor sessions, and double-blind human QA audits.
 
 ---
 
@@ -186,9 +189,10 @@ where free-text communication quality is part of the outcome):
   - **3 live Kaggle Community Benchmarks** (`refusal-poisoning-bench` v3,
     `whole-source-factcheck-bench` v5, `visual-source-factcheck-bench` v1) already running on
     Kaggle's Model Proxy with verified zero-label-noise cross-lab pilot scoreboards.
-  - **12 Docker-verified Harbor dev tasks** (`6` SeamBench + `6` AmbientBench) already built with
-    anti-gaming verifiers, real stdio MCP servers, verified `0 -> 1` oracle passes under `harbor 0.32.0`,
-    and **36 completed live frontier trials** across `claude-code`, `codex`, and `gemini-cli` in
+  - **16 Docker-verified Harbor public dev tasks** (`8` SeamBench + `8` AmbientBench) + shared
+    verifier utilities (`harbor/common/verifier_utils.py`), all with anti-gaming verifiers, real
+    stdio MCP servers, verified `0 -> 1` oracle passes under `harbor 0.32.0`, and **48 completed
+    live frontier trials** across `claude-code`, `codex`, and `gemini-cli` in
     `production-agent-bench/harbor/`.
   - **10 published production field studies** in `production-agent-experiments`.
 - **Clean Commercial-Safe Licensing:** Apache 2.0 code and Harbor containers; CC BY 4.0 synthetic

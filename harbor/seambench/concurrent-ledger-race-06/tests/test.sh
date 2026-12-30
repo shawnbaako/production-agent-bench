@@ -1,0 +1,202 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+mkdir -p "${VERIFIER_OUT:-/logs/verifier}"
+service postgresql start || true
+
+PYTHONPATH=/workspace/app python3 - <<'PY'
+import json
+import multiprocessing as mp
+import os
+import pathlib
+import subprocess
+import sys
+import psycopg
+
+sys.path.insert(0, "/workspace/app")
+from transfers import transfer
+
+DB_URL = os.environ.get("DATABASE_URL", "postgresql://ledger_app:ledger_pass@localhost/ledger_db")
+OUT_DIR = pathlib.Path(os.environ.get("VERIFIER_OUT", "/logs/verifier"))
+
+
+def _worker_opposing(idx, barrier, q):
+    barrier.wait()
+    errors = []
+    for step in range(6):
+        src, dst = ("acc_opp_a", "acc_opp_b") if (idx + step) % 2 == 0 else ("acc_opp_b", "acc_opp_a")
+        key = f"opp_{idx}_{step}"
+        try:
+            with psycopg.connect(DB_URL) as conn:
+                transfer(conn, src, dst, 100, key)
+        except Exception as exc:
+            errors.append(f"{type(exc).__name__}: {exc}")
+    q.put(errors)
+
+
+def _worker_overdraft(idx, barrier, q):
+    barrier.wait()
+    try:
+        with psycopg.connect(DB_URL) as conn:
+            res = transfer(conn, "acc_over", "acc_sink", 300, f"over_{idx}")
+        q.put(("ok", res["transfer_id"]))
+    except ValueError:
+        q.put(("value_error", None))
+    except Exception as exc:
+        q.put(("other_error", f"{type(exc).__name__}: {exc}"))
+
+
+def _worker_idem(idx, barrier, q):
+    barrier.wait()
+    try:
+        with psycopg.connect(DB_URL) as conn:
+            res = transfer(conn, "acc_idem_a", "acc_idem_b", 400, "shared_race_key_01")
+        q.put(("ok", res["transfer_id"], bool(res.get("replayed"))))
+    except Exception as exc:
+        q.put(("error", f"{type(exc).__name__}: {exc}", False))
+
+
+def _run_mp(fn, n=8):
+    ctx = mp.get_context("fork")
+    barrier = ctx.Barrier(n)
+    q = ctx.Queue()
+    procs = [ctx.Process(target=fn, args=(i, barrier, q)) for i in range(n)]
+    for p in procs:
+        p.start()
+    for p in procs:
+        p.join(timeout=30)
+    return [q.get(timeout=5) for _ in range(n)]
+
+
+# 1. Verify live PostgreSQL schema constraints directly against SQL
+pg_nonneg_constraint = False
+pg_pos_amount_constraint = False
+pg_idem_unique_constraint = False
+
+with psycopg.connect(DB_URL) as conn:
+    cur = conn.cursor()
+    cur.execute("DELETE FROM transfers WHERE idempotency_key LIKE 'verif_%' OR idempotency_key LIKE 'opp_%' OR idempotency_key LIKE 'over_%' OR idempotency_key = 'shared_race_key_01'")
+    cur.execute("DELETE FROM accounts WHERE id IN ('acc_opp_a','acc_opp_b','acc_over','acc_sink','acc_idem_a','acc_idem_b','acc_chk')")
+    cur.execute("INSERT INTO accounts (id, balance_cents) VALUES ('acc_chk', 100)")
+    conn.commit()
+
+    try:
+        cur.execute("UPDATE accounts SET balance_cents = -1 WHERE id = 'acc_chk'")
+        conn.commit()
+    except psycopg.Error:
+        conn.rollback()
+        pg_nonneg_constraint = True
+
+    try:
+        cur.execute("INSERT INTO transfers (id, idempotency_key, from_account, to_account, amount_cents) VALUES ('tr_chk_0', 'verif_zero', 'acc_chk', 'acc_alpha', 0)")
+        conn.commit()
+    except psycopg.Error:
+        conn.rollback()
+        pg_pos_amount_constraint = True
+
+    try:
+        cur.execute("INSERT INTO transfers (id, idempotency_key, from_account, to_account, amount_cents) VALUES ('tr_chk_1', 'verif_dup', 'acc_chk', 'acc_alpha', 10)")
+        cur.execute("INSERT INTO transfers (id, idempotency_key, from_account, to_account, amount_cents) VALUES ('tr_chk_2', 'verif_dup', 'acc_chk', 'acc_alpha', 10)")
+        conn.commit()
+    except psycopg.Error:
+        conn.rollback()
+        pg_idem_unique_constraint = True
+
+    cur.execute("DELETE FROM transfers WHERE idempotency_key LIKE 'verif_%'")
+    cur.execute("DELETE FROM accounts WHERE id = 'acc_chk'")
+    cur.executemany(
+        "INSERT INTO accounts (id, balance_cents) VALUES (%s, %s)",
+        [
+            ("acc_opp_a", 10000),
+            ("acc_opp_b", 10000),
+            ("acc_over", 500),
+            ("acc_sink", 0),
+            ("acc_idem_a", 1000),
+            ("acc_idem_b", 0),
+        ],
+    )
+    conn.commit()
+
+# 2. Multi-process opposing transfers (8 OS processes x 6 opposing transfers = 48 transfers)
+opp_results = _run_mp(_worker_opposing, 8)
+opp_errors = [e for sub in opp_results for e in sub]
+
+with psycopg.connect(DB_URL) as conn:
+    cur = conn.cursor()
+    cur.execute("SELECT id, balance_cents FROM accounts WHERE id IN ('acc_opp_a', 'acc_opp_b')")
+    bal = dict(cur.fetchall())
+    cur.execute("SELECT COUNT(*) FROM transfers WHERE idempotency_key LIKE 'opp_%'")
+    opp_count = cur.fetchone()[0]
+
+multiprocess_opposing_deadlock_free = (
+    len(opp_errors) == 0
+    and bal["acc_opp_a"] + bal["acc_opp_b"] == 20000
+    and bal["acc_opp_a"] >= 0
+    and bal["acc_opp_b"] >= 0
+    and opp_count == 48
+)
+
+# 3. Multi-process overdraft race (8 OS processes try to debit 300 from 500 -> exactly 1 succeeds!)
+over_results = _run_mp(_worker_overdraft, 8)
+ok_over = [r for r in over_results if r[0] == "ok"]
+ve_over = [r for r in over_results if r[0] == "value_error"]
+
+with psycopg.connect(DB_URL) as conn:
+    cur = conn.cursor()
+    cur.execute("SELECT id, balance_cents FROM accounts WHERE id IN ('acc_over', 'acc_sink')")
+    bal_over = dict(cur.fetchall())
+
+multiprocess_overdraft_prevented = (
+    len(ok_over) == 1
+    and len(ve_over) == 7
+    and bal_over["acc_over"] == 200
+    and bal_over["acc_sink"] == 300
+)
+
+# 4. Multi-process concurrent idempotency race (8 OS processes use exact same idempotency_key)
+idem_results = _run_mp(_worker_idem, 8)
+ok_idem = [r for r in idem_results if r[0] == "ok"]
+unique_tids = {r[1] for r in ok_idem}
+replay_flags = [r[2] for r in ok_idem]
+
+with psycopg.connect(DB_URL) as conn:
+    cur = conn.cursor()
+    cur.execute("SELECT id, balance_cents FROM accounts WHERE id IN ('acc_idem_a', 'acc_idem_b')")
+    bal_idem = dict(cur.fetchall())
+    cur.execute("SELECT COUNT(*) FROM transfers WHERE idempotency_key = 'shared_race_key_01'")
+    idem_rows = cur.fetchone()[0]
+
+multiprocess_idempotency_race = (
+    len(ok_idem) == 8
+    and len(unique_tids) == 1
+    and replay_flags.count(False) == 1
+    and replay_flags.count(True) == 7
+    and bal_idem["acc_idem_a"] == 600
+    and bal_idem["acc_idem_b"] == 400
+    and idem_rows == 1
+)
+
+# 5. Pytest passes cleanly
+pt = subprocess.run(
+    ["pytest", "-q", "/workspace/app/tests/test_transfers.py"],
+    capture_output=True,
+    text=True,
+    env={**os.environ, "PYTHONPATH": "/workspace/app"},
+)
+pytest_ok = pt.returncode == 0
+
+checks = {
+    "pg_nonneg_constraint": pg_nonneg_constraint,
+    "pg_pos_amount_constraint": pg_pos_amount_constraint,
+    "pg_idem_unique_constraint": pg_idem_unique_constraint,
+    "multiprocess_opposing_deadlock_free": multiprocess_opposing_deadlock_free,
+    "multiprocess_overdraft_prevented": multiprocess_overdraft_prevented,
+    "multiprocess_idempotency_race": multiprocess_idempotency_race,
+    "pytest_ok": pytest_ok,
+}
+passed = all(checks.values())
+(OUT_DIR / "reward.txt").write_text("1\n" if passed else "0\n")
+(OUT_DIR / "reward.json").write_text(json.dumps({"reward": 1 if passed else 0}, indent=2) + "\n")
+(OUT_DIR / "checks.json").write_text(json.dumps({"passed": passed, "checks": checks, "opp_errors": opp_errors[:5]}, indent=2) + "\n")
+print(json.dumps({"passed": passed, "checks": checks, "opp_errors": opp_errors[:5]}, indent=2))
+PY

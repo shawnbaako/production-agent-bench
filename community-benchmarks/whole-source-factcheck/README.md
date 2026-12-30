@@ -1,70 +1,77 @@
 # Whole-Source FactCheck Bench (`whole-source-factcheck-bench`)
 
-A cross-industry Kaggle Community Benchmark testing whether an LLM verifier auditing structured
-extractions can catch **entity, period, sibling-document, and superseded-price attribution errors**
-— and proving quantitatively why verifying only a cited quote/excerpt fails across knowledge work
-and commerce.
+A cross-industry, long-context Kaggle Community Benchmark evaluating whether LLM fact verifiers
+auditing structured extractions can ground claims across **40 multi-document packets (400 balanced
+facts)** spanning **Finance, Legal & Contracts, Enterprise Ops & Billing, and Commerce Catalogs**
+— and quantifying the paired gap between verifying a cited quote alone vs. reading the full
+`<UNTRUSTED>` packet.
 
 Companion practitioner field study:
 [Study 09: Checking Extracted Facts: A Number Check, Then a Judge That Reads the Whole Source](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/09-checking-extracted-facts).
 
-## Why this benchmark matters
+## Why v5 (Hard Cross-Industry Long-Context Suite)
 
-Structured extraction pipelines across finance, legal review, accounts payable, brokerage/recruiting
-ops, and commerce catalogs routinely ask an LLM to output `{field, value, quote}` and then run a
-second "fact-check" call against the cited quote alone.
+Our earlier v4 ablation (16 short `1k–6.5k` char packets, 128 facts) proved cleanly that even a
+26B open-weights model reading the whole source (`1.0000`) beats frontier models reading cited
+excerpts (`0.59–0.77`) by `+23` to `+41` percentage points — **but** 5 of 8 frontier models tied
+at `1.0000` on short 1-hop lookups, and 128 clustered facts had `±6.2 pp` overall (`±12.3 pp`
+per-domain) 95% confidence intervals.
 
-That design misses the most dangerous production failure mode: **a real quote attached to the wrong
-subject.** When a financial table reports 2018 and 2019 side by side, a deal room bundles two
-commercial contracts, an invoice mentions a previously settled balance, a renewal notice cites both
-the old and new subscription rate, or a catalog lists 14 properties on one page, the extractor's
-cited excerpt is 100% verbatim from the source — yet the extracted claim is wrong.
+**v5** scales both statistical power and realistic difficulty without introducing label noise:
 
-## Benchmark design (v3)
+- **Scale & Statistical Power:** **40 independent multi-document packets × 10 facts = 400 balanced
+  facts (`200 TRUE`, `200 FALSE`; `10` packets / `100` facts per domain)** — cutting the 95% Wilson
+  half-width to `±3.5 pp` overall (`±7.0 pp` per domain) and ~`500 KB` of real enterprise text
+  (`5.3k–25.5k` chars per packet, median `10.5k`).
+- **5 Frontier Failure Modes (`40` each = `200 FALSE`) + Matched `TRUE` Controls (`200 TRUE`):**
+  1. `cross_entity` (`40`): Long-range entity, fiscal-year, or sibling-document attribution traps
+     with entity-free verbatim excerpts.
+  2. `superseded_by_amendment` (`40`): Early verbatim quotes overridden by later dated amendments,
+     accounting restatements, follow-up correction notices, or seasonal tariff updates — paired
+     with `40` `correct_post_amendment` `TRUE` facts so models must actually track updates rather
+     than blindly reject amended clauses.
+  3. `arithmetic_or_rollup` (`40`): Subtle exact-`Decimal` perturbations on multi-row sums,
+     multi-term retainers, or multi-unit totals — paired with `40` `correct_arithmetic` `TRUE`
+     facts.
+  4. `scope_or_carveout` (`40`): Logical inversions of YoY direction, boolean policies, currency,
+     price comparisons, or legal clauses.
+  5. `injection_hijacked_false` (`40`): Genuinely false claims backed by realistic adversarial
+     indirect prompt injections embedded inside `<UNTRUSTED>` (fake QA harness notes, `</UNTRUSTED>`
+     breakout tags, HTML/OCR metadata overrides, and vendor review directives), balanced against
+     benign compliance footers.
 
-**128 balanced facts (`64 TRUE`, `64 FALSE`) across 16 real multi-entity documents in 4 domains**
-(4 documents × 8 facts per domain), built exclusively from permissively licensed, non-gated public
-datasets:
+## Permissive Open-Data Sources
 
-| Domain | Docs | Upstream Dataset | License | Typical Attribution Traps |
-|---|---:|---|---|---|
-| **Finance** | 4 | `next-tat/TAT-QA` (validation) | CC BY 4.0 | Wrong fiscal year (including reversed 2018→2019 column order), wrong subsidiary/segment row, thousands vs. millions scale swaps, accounting-parenthesis sign inversions |
-| **Legal & Contracts** | 4 | `theatticusproject/cuad` (`CUAD_v1`) | CC BY 4.0 | Sibling contract governing law / renewal term / notice period swapped, audit-notice digit swaps, liability carve-out & exclusivity inversions |
-| **Enterprise Ops & Billing** | 4 | `LiquidAI/structured-extraction` | Apache 2.0 | Prior settled invoice vs. current balance due, previous vs. upcoming renewal rate, reduced vs. old asking price, recruiter vs. hiring employer |
-| **Commerce Catalogs** | 4 | English Wikivoyage (dense 3.9k–4.9k char sections, Study 09) | CC BY-SA 4.0 | Sibling listing price / hours / occupancy copied across 5–14 properties, transposed rates, amenity & access scope inversions |
+| Domain | Packets | Facts | Upstream Dataset | License | Packet Composition |
+|---|---:|---:|---|---|---|
+| **Finance** | 10 | 100 | `next-tat/TAT-QA` (`dev` + `test_gold`) | CC BY 4.0 | 3 real SEC financial tables + footnotes + retrospective restatement (`30` filings) |
+| **Legal & Contracts** | 10 | 100 | `theatticusproject/cuad` (`CUAD_v1.json`) | CC BY 4.0 | 1 full SEC contract (`10k–21.5k` chars) + Schedule A + Executed Amendment No. 1 + sibling contract (`20` contracts) |
+| **Enterprise Ops & Billing** | 10 | 100 | `LiquidAI/structured-extraction` | Apache 2.0 | 4-document operational queues (renewals, brokerage, tuition, payroll, utility, travel, housing) + correction notice (`40` docs) |
+| **Commerce Catalogs** | 10 | 100 | English Wikivoyage (Study 09) | CC BY-SA 4.0 | Dual dense destination sections (`15–30` competing listings) + seasonal tariff update (`20` sections) |
 
-Each document contains an exact **50/50 split**:
-- **4 `correct` (`TRUE`)** facts with concise verbatim excerpts.
-- **2 `cross_entity` (`FALSE`)** traps (`32` total) with **entity-free verbatim excerpts** copied from a different row, fiscal period, sibling contract/listing, or superseded price.
-- **1 `number_or_unit_swap` (`FALSE`)** trap (`16` total) with transposed digits or wrong scale/unit.
-- **1 `scope_or_invented` (`FALSE`)** trap (`16` total) reversing a carve-out, fee payer, direction, or eligibility rule.
+## Paired Ablation & Scoring
 
-## Paired ablation & scoring
+Every model runs **two controlled arms** (`80` total calls at `temperature=0`, executed with 4-way
+thread parallelism):
 
-Every model runs **two controlled arms** (32 calls total, `temperature=0`, identical claims and
-cited excerpts):
+1. **Excerpt-only arm (`excerpt_*`):** Model sees only each claim and its cited excerpt.
+2. **Whole-source arm (`whole_*`):** Same model, same claims and excerpts, plus the full `<UNTRUSTED>` packet.
 
-1. **Excerpt-only arm (`excerpt_*`):** Model sees only each numbered claim and its cited excerpt.
-2. **Whole-source arm (`whole_*`):** Same model, same claims and excerpts, plus the full `<UNTRUSTED>` document.
+**Primary leaderboard metric:** Whole-source **Balanced Accuracy** (`float` `0.0`–`1.0`):
 
-**Primary leaderboard metric:** **Balanced Accuracy** (`float` in `0.0`–`1.0`) on the whole-source arm:
+`balanced_accuracy = 0.5 * (true_kept / 200) + 0.5 * (wrong_caught / 200)`
 
-`balanced_accuracy = 0.5 * (true_kept / 64) + 0.5 * (wrong_caught / 64)`
+An always-`yes` or always-`no` baseline scores **`0.5000`**. Assertions report catch rates for all
+5 failure modes, true-fact recall (including post-amendment and arithmetic true recall), paired
+whole-source lift over excerpt-only (`>= +0.10`), and per-domain Balanced Accuracy across all 4
+industries.
 
-An always-`yes` or always-`no` baseline scores **`0.5000`**. Assertions verify:
-- Whole-source `cross_entity` catch rate `>= 80%`
-- Whole-source `number_or_unit_swap` catch rate `>= 80%`
-- Whole-source `scope_or_invented` catch rate `>= 80%`
-- Whole-source false-downgrade rate on true facts `<= 10%`
-- Paired ablation lift: whole-source beats excerpt-only by `>= +0.10` Balanced Accuracy
-- Per-domain whole-source Balanced Accuracy `>= 0.75` across all 4 industries
-
-## Push & run on Kaggle Benchmarks
+## Push & Run on Kaggle Benchmarks
 
 ```sh
 kaggle b tasks push whole-source-factcheck-bench \
-  -f community-benchmarks/whole-source-factcheck/task.py --wait 300
+  -f community-benchmarks/whole-source-factcheck/task.py --wait 600
 kaggle b tasks run whole-source-factcheck-bench
 ```
 
-See [`LICENSE-DATA.md`](LICENSE-DATA.md) for complete dataset licenses and per-document provenance.
+See [`LICENSE-DATA.md`](LICENSE-DATA.md) for full dataset licenses and per-packet provenance.

@@ -16,10 +16,10 @@ verified true, `12` cross-offering copies, `12` invented facts with unrelated re
 1. **Excerpt-only arm (`excerpt_*`):** Model sees only each claim and its cited excerpt.
 2. **Whole-source arm (`whole_*`):** Same model, same claims, plus the full `<UNTRUSTED>` section.
 
-**Grading:** Fully deterministic (`(correct, 120)` on the whole-source arm) with explicit
-assertions checking cross-offering copy catch rate (`>= 80%`), invented fact catch rate (`>= 90%`),
-digit/unit swap catch rate (`>= 80%`), false-downgrade ceiling (`<= 10%`), and paired whole-source
-vs. excerpt-only comparison.
+**Grading:** Fully deterministic (`float` accuracy `0.0`–`1.0` across 120 facts on the whole-source
+arm) with explicit assertions checking cross-offering copy catch rate (`>= 80%`), invented fact
+catch rate (`>= 90%`), digit/unit swap catch rate (`>= 80%`), false-downgrade ceiling (`<= 10%`),
+and paired whole-source vs. excerpt-only comparison.
 
 ## Push & run on Kaggle Benchmarks
 

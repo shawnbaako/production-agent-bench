@@ -221,9 +221,9 @@ def _evaluate_arm(llm, *, whole_source: bool) -> dict[str, int]:
         "comparing excerpt-only vs. whole-source judging on cross-offering copies, invented facts, "
         "and swapped digits/units."
     ),
-    version=1,
+    version=2,
 )
-def whole_source_factcheck_bench(llm) -> tuple[int, int]:
+def whole_source_factcheck_bench(llm) -> float:
     """Score whole-source verification accuracy and assert paired superiority over excerpt-only."""
     ex = _evaluate_arm(llm, whole_source=False)
     wh = _evaluate_arm(llm, whole_source=True)
@@ -271,7 +271,7 @@ def whole_source_factcheck_bench(llm) -> tuple[int, int]:
         ),
     )
 
-    return wh["correct"], wh["total"]
+    return round(wh["correct"] / max(1, wh["total"]), 4)
 
 
 # %%

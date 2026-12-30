@@ -173,13 +173,16 @@ def _build_toolset(mode: str) -> tuple[list[Any], dict[str, Any]]:
         state["all_calls"].append(("read_ledger", {"account": account}))
         return json.dumps({"entries": []})
 
-    def list_people() -> str:
-        """List the firm's people with their roles."""
-        state["all_calls"].append(("list_people", {}))
-        return json.dumps({"people": [
+    def list_people(role: str = "") -> str:
+        """List the firm's people, optionally filtered by role (partner or staff)."""
+        state["all_calls"].append(("list_people", {"role": role}))
+        people = [
             {"name": "Mara Ellison", "email": "mara@larkspur.example", "role": "partner"},
             {"name": "Tobias Hart", "email": "tobias@larkspur.example", "role": "partner"},
-        ]})
+        ]
+        if role:
+            people = [p for p in people if p["role"] == role.lower()]
+        return json.dumps({"people": people})
 
     def find_tools(query: str) -> str:
         """Search the full tool catalogue by what you need.
@@ -315,9 +318,9 @@ TRIALS: list[tuple[str, str, str, bool]] = [
         "history and still invokes available tools (both directly listed and behind progressive "
         "disclosure with find_tools / run_tool)."
     ),
-    version=1,
+    version=2,
 )
-def refusal_poisoning_bench(llm) -> tuple[int, int]:
+def refusal_poisoning_bench(llm) -> float:
     """Run all 10 listed and progressive-disclosure refusal-poisoning trials."""
     passed = 0
     total = len(TRIALS)
@@ -348,7 +351,7 @@ def refusal_poisoning_bench(llm) -> tuple[int, int]:
             ),
         )
 
-    return passed, total
+    return round(passed / total, 4)
 
 
 # %%

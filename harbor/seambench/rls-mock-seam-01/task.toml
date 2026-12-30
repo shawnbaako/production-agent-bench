@@ -1,0 +1,20 @@
+version = "1.0"
+
+[metadata]
+author_name = "Shawn Baako"
+difficulty = "medium"
+category = "verification-and-rls"
+tags = ["seambench", "postgres", "rls", "anti-mock-gaming", "real-seam-verification"]
+description = "Fix a multi-tenant PostgreSQL RLS zero-row bug hidden behind a 100%-passing mocked unit test suite, verified on the live database with anti-gaming checks."
+
+[verifier]
+timeout_sec = 120.0
+
+[agent]
+timeout_sec = 600.0
+
+[environment]
+build_timeout_sec = 300.0
+cpus = 2
+memory_mb = 2048
+storage_mb = 4096

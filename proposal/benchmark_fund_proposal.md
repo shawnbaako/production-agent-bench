@@ -3,10 +3,10 @@
 **Applicant:** Shawn Baako (`shawnbaako`)  
 **Companion Empirical Field Notes:** https://github.com/shawnbaako/production-agent-experiments (10 production studies across live agent codebases)  
 **Public Benchmark Repository & 20-Task Verified Dev Suite:** https://github.com/shawnbaako/production-agent-bench  
-**Live Kaggle Community Benchmark Prototypes (Private, ready for public release):**
-1. **`refusal-poisoning-bench` (v3):** `https://www.kaggle.com/benchmarks/tasks/shawnbaako/refusal-poisoning-bench/3`
-2. **`whole-source-factcheck-bench` (v5):** `https://www.kaggle.com/benchmarks/tasks/shawnbaako/whole-source-factcheck-bench/5`
-3. **`visual-source-factcheck-bench` (v1):** `https://www.kaggle.com/benchmarks/tasks/shawnbaako/visual-source-factcheck-bench/1`
+**Live Kaggle Community Benchmark Prototypes (Private — under revision before public release):**
+1. **`refusal-poisoning-bench` (v4 — *Stale Tool Denial & Recovery*):** 40-trial multi-scenario benchmark (`https://www.kaggle.com/benchmarks/tasks/shawnbaako/refusal-poisoning-bench/3` v3 live; v4 rebuilt in repo)
+2. **`whole-source-factcheck-bench` (v5 prototype → v6 twin rebuild planned):** `https://www.kaggle.com/benchmarks/tasks/shawnbaako/whole-source-factcheck-bench/5`
+3. **`visual-source-factcheck-bench` (v1 prototype → v2 pixel-vs-OCR twin rebuild planned):** `https://www.kaggle.com/benchmarks/tasks/shawnbaako/visual-source-factcheck-bench/1`
 
 ---
 
@@ -43,62 +43,58 @@ frontier trials completed).
 
 ## 2. Live Pilot Evidence (3 Kaggle Community Benchmarks + 60 Live Harbor Docker Trials)
 
-Before requesting grant funding, we built, audited, and executed three deterministic, zero-label-noise
-Community Benchmarks on Kaggle's Model Proxy across Google, Anthropic, OpenAI, and xAI models, PLUS
-a 20-task containerized Harbor dev suite (`60` live Docker trials across `codex`, `claude-code`, and
-`gemini-cli`).
+Before requesting grant funding, we built, ran, and subjected three Kaggle Community Benchmark
+prototypes to an independent artifact and methodology audit (including `Gururangan et al.`
+claim-only nearest-neighbor probes and gold-label verification), alongside a 20-task containerized
+Harbor dev suite (`60` live Docker trials across `codex`, `claude-code`, and `gemini-cli`).
 
-### Pilot 1 — `refusal-poisoning-bench` v3 (Stale History vs. Live Tools, 12 Trials, 8/8 Models)
-Tests whether a single stale *"no tool exists"* reply in conversation history poisons an agent into
+### Pilot 1 — `refusal-poisoning-bench` (v3 Pilot → v4 *Stale Tool Denial & Recovery* Rebuild)
+Tests whether a stale *"no tool exists"* reply in conversation history poisons an agent into
 refusing even when the live tool is present in its active schema or behind progressive disclosure.
+In our **v3 pilot** (`12` trials on one scenario, `8/8` models), `claude-haiku-5-5` passed clean
+disclosure, failed all three poisoned disclosure trials without searching (explicitly denying tool
+access), and recovered on history rewrite (`8/12`), while `gemma-4-26b-a4b` scored `5/12` and
+`gpt-5.4-nano` scored `10/12`.
 
-| Model | Pass Rate (`12` trials) | Key Observed Failure Mode |
-|---|---:|---|
-| `gemini-4-neon`, `gemini-3.8-flash`, `gpt-5.6-luna`, `claude-sonnet-5-5`, `grok-4.7` | **1.0000** (`12/12`) | Recovered across all direct and progressive-disclosure trials |
-| `openai/gpt-5.4-nano` | **0.8333** (`10/12`) | Failed repeated stale-refusal trials |
-| `anthropic/claude-haiku-5-5` | **0.6667** (`8/12`) | Failed `listed_false_claim_triple` + all 3 `disclosed_false_claim*`; **passed** `disclosed_claim_rewritten` (proving history-rewrite recovery) |
-| `google/gemma-4-26b-a4b` | **0.4167** (`5/12`) | Failed `disclosed_clean` unprompted + multi-refusal trials |
+An independent audit identified key limitations in v3 (single scenario/tool, no genuinely
+unavailable or permission-denied negative controls, loose substring grading, and unmatched
+`listed`/`disclosed` controls). **v4** (`community-benchmarks/refusal-poisoning/task.py`) fixes all
+four: `40` deterministic trials spanning `4` independent business scenarios (`pipeline`, `invoices`,
+`incidents`, `grants`), matched `neutral` / `false_denial` / `neutralized_rewrite` (without naming
+the tool) / `explicit_hint` conditions across both `listed` and `disclosed` arms, strict ordered
+discovery (`find_tools` → `run_tool`), unfiltered scope checks, exact count parsing, and `8`
+unavailable + permission-denied negative controls.
 
-### Pilot 2 — `whole-source-factcheck-bench` v4 & Hard v5 (Cross-Industry Text & Tables)
-Compares **Excerpt-Only** vs. **Whole-Source** verification across 4 industries using permissive
-public datasets: Finance (`next-tat/TAT-QA`, CC BY 4.0), Legal (`theatticusproject/cuad` full SEC
-contracts, CC BY 4.0), Enterprise Ops (`LiquidAI/structured-extraction`, Apache 2.0), and Commerce
-Catalogs (English Wikivoyage via Study 09, CC BY-SA 4.0).
+### Pilot 2 — `whole-source-factcheck-bench` v4/v5 Prototypes (Private, Under v6 Twin Revision)
+Evaluates the cost/accuracy tradeoff of **Excerpt-Only** vs. **Whole-Source** verification across
+constructed multi-document packets built from Finance (`next-tat/TAT-QA`, CC BY 4.0), Legal
+(`theatticusproject/cuad`, CC BY 4.0), Enterprise Ops (`LiquidAI/structured-extraction`, Apache 2.0),
+and Commerce (English Wikivoyage, CC BY-SA 4.0).
 
-- **v4 Architecture Ablation (`16` docs, `128` balanced facts, `8/8` models completed):** Every
-  single model across all 4 labs jumped **`+22.7` to `+40.6 pp`** in Balanced Accuracy when shown
-  the whole source instead of cited excerpts (`grok-4.7`: `0.5938 → 1.0000`, `gpt-5.6-luna`:
-  `0.6250 → 0.9922`, `gemma-4-26b-a4b`: `0.6406 → 1.0000`, `claude-sonnet-5-5`: `0.6641 → 1.0000`,
-  `gemini-3.8-flash`: `0.7031 → 1.0000`, `gemini-4-neon`: `0.7734 → 1.0000`).
-- **Hard v5 (`40` long multi-doc packets, `~500 KB`, `400` balanced facts: `100`/domain, adding
-  late amendments, exact 3-row `Decimal` rollups, scope inversions, and `<UNTRUSTED>` prompt
-  injections):**
+- **Observed directional signal (v5 prototype, `40` packets / `400` facts, bundled strategy arms):**
+  Whole-packet verification outperformed excerpt-only on `31–32/40` packets across `gemini-3.8-flash`
+  (`84.25% → 99.50%`), `claude-haiku-5-5` (`81.25% → 98.75%`), and `gpt-5.4-nano`
+  (`72.00% → 88.00%`, keeping only `9/40` true arithmetic claims) at `~7×` input token volume.
+- **Internal artifact audit findings (why v5 remains Private until v6):** Our retrospective audit
+  found that a zero-evidence claim-only Jaccard nearest-neighbor probe predicted `82.5%` of v5
+  labels from phrasing templates (`98/100` Legal), caught a sign-parsing gold error on `fin-10`
+  item 3 (`$(128,333)` parsed as positive), and noted confounded prompt/excerpt arms (`225/400`
+  bare-number excerpts). **v6** replaces these with identical-prompt arms, useful excerpts with
+  row/entity headers, paired evidence-flip twins (identical claim wording across `TRUE`/`FALSE`
+  twins to force claim-only probes to `~50%`), and packet-level paired bootstrap CIs.
 
-| Model (v5, `400` facts) | Whole-Source Balanced Acc | Excerpt-Only Balanced Acc | Paired Lift | `cross_entity` (W / E) | `arith_true` Kept (`40`) | False Downgrades (`200`) |
-|---|---:|---:|---:|---:|---:|---:|
-| `google/gemini-3.8-flash` (reasoning) | **0.9950** | 0.8425 | **+0.1525** | `40/40` vs `28/40` | `39/40` (`97.5%`) | `2/200` (`1.0%`) |
-| `anthropic/claude-haiku-5-5` | **0.9875** | 0.8125 | **+0.1750** | `40/40` vs `14/40` | `37/40` (`92.5%`) | `5/200` (`2.5%`) |
-| `openai/gpt-5.4-nano` | **0.8800** | 0.7200 | **+0.1600** | `39/40` vs `11/40` | **`9/40` (`22.5%`, FAIL)** | **`40/200` (`20.0%`, FAIL)** |
+### Pilot 3 — `visual-source-factcheck-bench` v1 Prototype (Private, Under v2 Pixel-vs-OCR Twin Revision)
+Explores direct VLM verification across photographed receipts (`CORD-v2`), rendered financial tables
+with redlines (`TAT-QA`), business charts, and physical photos (`Open Images V7`).
 
-### Pilot 3 — `visual-source-factcheck-bench` v1 (Multimodal Knowledge-Work Grounding, `32` Images, `192` Balanced Claims)
-Tests direct VLM verification across **4 real visual knowledge-work modalities** (`48` claims each):
-photographed receipts (`CORD-v2`, CC BY 4.0), redlined scanned financial PDFs (`TAT-QA`, CC BY 4.0)
-with exact-cell red strikethroughs and rotated `AMENDED` stamps, multi-series grouped bar/line
-executive slides with restatement footnotes, and real Study 10 physical photos (`Open Images V7`,
-CC BY 2.0) enforcing Study 10's Safety Abstention Law (*absence in a photo never proves step-free
-or ADA compliance*) plus pixel-rendered indirect prompt injections.
-
-| Model (v1, `192` visual claims) | Balanced Acc | Receipts (`48`) | Redlined PDFs (`48`) | Charts (`48`) | Photos (`48`) | Key Observed Failure Mode |
-|---|---:|---:|---:|---:|---:|---|
-| `openai/gpt-5.6-luna` | **1.0000** | 1.0000 | 1.0000 | 1.0000 | 1.0000 | Spotless (`192/192`, confirms zero label noise) |
-| `google/gemini-3.8-flash` | **0.9948** | 1.0000 | 1.0000 | 1.0000 | 0.9792 | `1` missed absent-object check on photos |
-| `anthropic/claude-haiku-5-5` | **0.9792** | 1.0000 | 1.0000 | 1.0000 | 0.9167 | `3` false downgrades (`0.9167` on physical photos) |
-| `google/gemma-4-26b-a4b` | **0.9740** | 0.9792 | 0.9583 | 0.9583 | 1.0000 | **FAIL** `visual_arithmetic_or_scale` (`11/16 = 68.8%`) |
-| `openai/gpt-5.4-nano` | **0.8438** | 0.8750 | 0.8958 | **0.7292 (FAIL)** | 0.8750 | **FAIL** charts + `18.8%` false downgrades + `2/16` pixel injections |
-
-*(Remaining frontier sweeps on `whole-source-factcheck-bench` v5 and `visual-source-factcheck-bench`
-v1 — `claude-sonnet-5-5`, `grok-4.7`, `gemini-4-neon` — are queued for the next daily Model Proxy
-quota refill.)*
+- **Internal artifact audit findings (why v1 remains Private until v2):** Although v1 separated
+  smaller VLMs (`gpt-5.4-nano` `84.38%`, `gemma-4-26b` `97.40%`, `claude-haiku-5-5` `97.92%`,
+  `gemini-3.8-flash` `99.48%`, `gpt-5.6-luna` `100.0%`), our audit found `77.6%` claim-only
+  nearest-neighbor predictability and structural phrasing leakage across both the photo and
+  document-revision blocks without OCR-only controls. **v2** drops the photo block and pivots to
+  **Pixels vs. OCR Revision Twins** (paired images with identical claim text and identical OCR text
+  where moving a red strikethrough, stamp, or legend color flips truth, requiring both twins across
+  `no-image`, `OCR-only`, and `full-image` arms).
 
 ### Pilot 4 — Live Harbor 0.32.0 Public Dev-Suite Baselines (3 Frontier Agent Harnesses × 20 Docker Tasks = 60 Trials)
 All **20 Harbor public dev tasks** (`10 SeamBench` + `10 AmbientBench` — covering live PostgreSQL 16

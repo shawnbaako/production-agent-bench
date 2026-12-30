@@ -17,12 +17,20 @@ excerpts (`0.59–0.77`) by `+23` to `+41` percentage points — **but** 5 of 8 
 at `1.0000` on short 1-hop lookups, and 128 clustered facts had `±6.2 pp` overall (`±12.3 pp`
 per-domain) 95% confidence intervals.
 
-**v5** scales both statistical power and realistic difficulty without introducing label noise:
+> **Status (Private Prototype — Under v6 Revision):** An internal independent artifact audit of v5
+> identified phrasing template artifacts (a claim-only Jaccard nearest-neighbor probe reached
+> `82.5%`), a negative-parenthesis parsing error on `fin-10` item 3 (`$(128,333)`), and confounded
+> excerpt/whole prompt wording (`225/400` bare-number excerpts). **v5 remains Private** and will not
+> be published publicly; **v6** is being rebuilt with paired evidence-flip twins, identical prompt
+> instructions, useful header-preserving excerpts, and packet-level paired bootstrap uncertainty.
 
-- **Scale & Statistical Power:** **40 independent multi-document packets × 10 facts = 400 balanced
-  facts (`200 TRUE`, `200 FALSE`; `10` packets / `100` facts per domain)** — cutting the 95% Wilson
-  half-width to `±3.5 pp` overall (`±7.0 pp` per domain) and ~`500 KB` of real enterprise text
-  (`5.3k–25.5k` chars per packet, median `10.5k`).
+**v5 (Private constructed-packet prototype)** builds 40 constructed packets combining real tables,
+contracts, and listings with generated updates and synthetic operations records:
+
+- **Scale:** **40 constructed multi-document packets × 10 facts = 400 balanced facts (`200 TRUE`,
+  `200 FALSE`; `10` packets / `100` facts per domain)** (~`500 KB` total text). Because 10 claims
+  share each packet prompt, uncertainty must be computed via paired packet-level bootstrap rather
+  than independent claim-level Wilson intervals.
 - **5 Frontier Failure Modes (`40` each = `200 FALSE`) + Matched `TRUE` Controls (`200 TRUE`):**
   1. `cross_entity` (`40`): Long-range entity, fiscal-year, or sibling-document attribution traps
      with entity-free verbatim excerpts.

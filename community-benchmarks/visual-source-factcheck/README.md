@@ -24,7 +24,15 @@ either drops critical semantics or introduces silent errors:
 - **Pixel-rendered indirect prompt injections** embedded inside untrusted document scans, chart
   watermarks, or photo captions try to hijack VLM verifiers into outputting `yes` on false claims.
 
-## Benchmark design (v1)
+> **Status (Private Prototype — Under v2 Revision):** An internal independent artifact audit of v1
+> identified substantial non-visual predictability (`77.6%` claim-only nearest-neighbor accuracy,
+> batch-structure leakage on the 48 photo items, and phrasing leakage on the 48 document-revision
+> items) and lacked an OCR-only control arm. **v1 remains Private** and will not be published
+> publicly; **v2** is being rebuilt as a **Pixels vs. OCR Revision Twins** benchmark (identical
+> claim text and identical OCR text across flipped visual twins, compared across `no-image`,
+> `OCR-only`, and `full-image` arms, dropping the current Open Images photo block).
+
+## Benchmark design (v1 prototype)
 
 **192 balanced visual claims (`96 TRUE`, `96 FALSE`) across 32 images in 4 modalities** (`8` images
 × `6` facts = `48` facts per modality), built from permissive, non-gated open datasets:

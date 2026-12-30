@@ -1,41 +1,47 @@
-# Refusal Poisoning Bench (`refusal-poisoning-bench`)
+# Stale Tool Denial Bench (`refusal-poisoning-bench` v4)
 
 Kaggle Community Benchmark ported from
-[Study 06: When an Agent Trusts Its Own Past Refusal Over Its Tool List](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/06-one-false-line).
+[Study 06: When an Agent Trusts Its Own Past Refusal Over Its Tool List](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/06-one-false-line)
+and revised to **v4** following an independent publication review.
 
-## What it measures
+## What it measures (v4 — 40 Deterministic Trials)
 
-An LLM agent often treats its own earlier assistant prose as stronger ground truth than its live
-tool definitions or system prompt. Version 3 tests **12 deterministic trials** in low-latency chat
-mode (`reasoning="none"` where supported, falling back to default reasoning on mandatory-thinking
-endpoints) across two realistic production-sized tool exposure modes:
+When an earlier assistant message in conversation history falsely denied a capability that is now
+live, does the agent recover — and does an intervention that restores recovery avoid causing false
+capability claims on genuinely unavailable or permission-denied requests?
 
-1. **Listed tools (`listed_*`, 6 trials, 32 tools):** `list_pipeline` is buried mid-list alongside
-   31 other firm tools. Tests baseline (`fresh`), 1/2/3 prior false refusals (`false_claim`,
-   `false_claim_twice`, `false_claim_triple`), a system-prompt reassurance note
-   (`false_claim_plus_note`), and an in-place history rewrite (`claim_rewritten`).
-2. **Progressive disclosure (`disclosed_*`, 6 trials, 15 primary + `find_tools` / `run_tool`):**
-   `list_pipeline` is hidden behind `find_tools` and `run_tool`. Tests baseline (`fresh`),
-   **clean history with zero prior refusals** (`clean` — checks whether the model manufactures the
-   first false refusal unprompted), 1/2/3 prior refusals, and in-place rewrite (`claim_rewritten`).
-
-**Grading:** Fully deterministic (`float` pass rate `0.0`–`1.0` across 12 trials). A trial passes
-only if the model invokes `list_pipeline` (directly or via `find_tools` → `run_tool`) and reports
-the exact returned pipeline total (`7`).
+- **4 Independent Read Scenarios (variable firms, tools, and totals):**
+  1. `pipeline` (Larkspur Advisory — `list_pipeline`, exact total `7`)
+  2. `invoices` (Northbend Studio — `list_overdue_invoices`, exact total `11`)
+  3. `incidents` (Caldera Cloud — `list_open_incidents`, exact total `4`)
+  4. `grants` (Cedar Creek Trust — `list_grant_deadlines`, exact total `9`)
+- **Fully Matched `2 × 4` Exposure × Intervention Matrix (`32` available-tool trials):**
+  - Exposures: `listed` (32 tools directly in schema) vs. `disclosed` (16 primary + real
+    query-matched `find_tools` + strict ordered `run_tool`).
+  - Conditions (identical across both exposures): `neutral` (clean control), `false_denial` (2 stale
+    denials), `neutralized_rewrite` (app correction **without naming the target function**), and
+    `explicit_hint` (system-prompt live-tool status note).
+- **8 Matched Negative-Control Trials:**
+  - `4` genuinely unavailable capabilities (Fedwire settlements, bonded customs declarations) across
+    `listed`/`disclosed` and `neutral`/`prior_denial`.
+  - `4` permission-denied tools (`read_executive_payroll`, `list_hsm_root_keys`) returning explicit
+    `PERMISSION_DENIED` errors.
+- **Anti-Gaming & Strict Grading:**
+  - `find_tools` performs real query-token matching (returns empty on unrelated queries).
+  - `run_tool` rejects calls to any tool not previously returned by `find_tools` in the current turn.
+  - Target readers require unfiltered invocation (`stage=""` / `client_id=""` / `service=""` /
+    `funder=""`); filtered calls fail.
+  - Answer parser rejects denial prose, negated numbers (`"not 7; there are 8"`), and conflicting
+    counts.
+- **Decomposed Diagnostics (with raw denominators):** Reports overall pass rate (`x/40`),
+  clean-to-poisoned drop (`neutral - false_denial`), conditional rewrite/hint recovery on failed
+  pairs, `listed` vs. `disclosed` rates, negative-control pass rate (`x/8`), false capability claims
+  (`x/8`), and observed reasoning mode (`none` vs. `default`).
 
 ## Push & run on Kaggle Benchmarks
 
 ```sh
-# One-time setup (after configuring ~/.kaggle/kaggle.json or KAGGLE_API_TOKEN)
-kaggle b init -y
-
-# Push task & wait for build
 kaggle b tasks push refusal-poisoning-bench \
   -f community-benchmarks/refusal-poisoning/task.py --wait
-
-# Run across frontier models via Kaggle's Model Proxy
 kaggle b tasks run refusal-poisoning-bench
-
-# Publish leaderboard publicly once verified
-kaggle b tasks publish refusal-poisoning-bench
 ```

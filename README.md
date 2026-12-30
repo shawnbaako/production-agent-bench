@@ -30,7 +30,7 @@ against frontier models via Kaggle's Model Proxy:
 | Benchmark | Source Study | What It Measures | Status |
 |---|---|---|---|
 | [`refusal-poisoning`](community-benchmarks/refusal-poisoning/) | [Study 06](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/06-one-false-line) | Whether frontier models trust a single stale *"no tool exists"* reply in conversation history over their live tool list, system prompt warnings, and progressive tool disclosure | **Ready to run / push** |
-| [`whole-source-factcheck`](community-benchmarks/whole-source-factcheck/) | [Study 09](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/09-checking-extracted-facts) | Excerpt-only vs. whole-source verification of 120 extracted structured facts across 12 pinned Wikivoyage sections, including cross-offering copy traps | **Ready to run / push** |
+| [`whole-source-factcheck`](community-benchmarks/whole-source-factcheck/) | [Study 09](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/09-checking-extracted-facts) | Cross-industry excerpt-only vs. whole-source verification of 128 balanced structured facts (`64 TRUE` / `64 FALSE`) across 16 real multi-entity documents in Finance (`TAT-QA`), Legal (`CUAD`), Enterprise Ops (`LiquidAI`), and Commerce Catalogs (`Wikivoyage`) | **v3 live on Kaggle (Private)** |
 
 ### 2. Two-Track Harbor Suite (`harbor/`)
 Containerized, network-isolated **Harbor** evaluation environments for frontier agent harnesses

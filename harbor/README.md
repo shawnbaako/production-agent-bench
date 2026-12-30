@@ -29,8 +29,21 @@ flowchart TD
 ## Design Rules
 
 1. **100% synthetic & network-isolated:** Every container runs its own local database, synthetic
-   inbox/ingress, and deterministic CLI/MCP surface. Zero live production endpoints or customer data.
-2. **Hidden host-side graders (`tests/test.sh`):** Output binary `reward.txt` (`1`/`0`) plus
-   multi-dimensional `reward.json` to `/logs/verifier/`.
+   inbox/ingress, and deterministic CLI + standard JSON-RPC 2.0 stdio MCP server (`brain_mcp.py` /
+   `fund_mcp.py` in `AmbientBench`). Zero live production endpoints or customer data.
+2. **Hidden host-side graders (`tests/test.sh`):** Output Harbor-compliant `reward.txt` (`1`/`0`),
+   numeric `reward.json` (`{"reward": 1|0}`), and per-check diagnostics in `checks.json` under
+   `/logs/verifier/`.
 3. **Reference oracle (`solution/solve.sh`):** Every seed task ships with a verified oracle script
-   so reviewers can validate `0 -> 1` grading determinism immediately.
+   and passes official `harbor 0.32.0` Docker validation (`nop = 0.000`, `oracle = 1.000`, `0`
+   exceptions).
+
+## Verify Locally With Harbor (`0.32.0+`)
+
+```sh
+uv tool install harbor
+harbor run -p harbor/seambench -a nop      # Expected Mean: 0.000 (2/2, 0 exceptions)
+harbor run -p harbor/seambench -a oracle   # Expected Mean: 1.000 (2/2, 0 exceptions)
+harbor run -p harbor/ambientbench -a nop   # Expected Mean: 0.000 (2/2, 0 exceptions)
+harbor run -p harbor/ambientbench -a oracle # Expected Mean: 1.000 (2/2, 0 exceptions)
+```

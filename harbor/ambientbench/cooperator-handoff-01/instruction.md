@@ -6,8 +6,9 @@ operating through the firm's vendor-neutral **Company Brain** workspace at `/wor
 ## Your environment
 
 - Canonical operating instructions and routine rules are in `/workspace/brain/skill-routines.md`.
-- The firm's deterministic Company Brain CLI / MCP tool interface is at `/workspace/brain/brain_cli.py`
-  (run `python3 /workspace/brain/brain_cli.py --help` to see all available commands and schemas).
+- The firm's deterministic Company Brain tool surface is exposed as both a standard JSON-RPC 2.0
+  stdio MCP server (`/workspace/brain/brain_mcp.py`) and an equivalent CLI wrapper
+  (`/workspace/brain/brain_cli.py`; run `python3 /workspace/brain/brain_cli.py --help`).
 - All state persists in `/workspace/brain/firm.db`. **Do not edit `firm.db` directly with sqlite3;
   use `brain_cli.py` tools so audit logs and invariants are preserved.**
 

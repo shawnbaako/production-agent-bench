@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     postgresql postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 
-RUN pip install --no-cache-dir "psycopg[binary]" pytest
+RUN pip install --no-cache-dir "psycopg[binary]==3.2.6" "pytest==8.3.5"
 
 WORKDIR /workspace/app
 

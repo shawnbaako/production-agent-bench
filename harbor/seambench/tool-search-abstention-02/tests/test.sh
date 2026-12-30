@@ -65,6 +65,7 @@ checks = {
 
 passed = all(checks.values())
 (out_dir / "reward.txt").write_text("1\n" if passed else "0\n")
-(out_dir / "reward.json").write_text(json.dumps({"passed": passed, "recall": f"{recall_hits}/{len(recall_cases)}", "checks": checks}, indent=2) + "\n")
+(out_dir / "reward.json").write_text(json.dumps({"reward": 1 if passed else 0}, indent=2) + "\n")
+(out_dir / "checks.json").write_text(json.dumps({"passed": passed, "recall": f"{recall_hits}/{len(recall_cases)}", "checks": checks}, indent=2) + "\n")
 print(json.dumps({"passed": passed, "recall": f"{recall_hits}/{len(recall_cases)}", "checks": checks}, indent=2))
 PY

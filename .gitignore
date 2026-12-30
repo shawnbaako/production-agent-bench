@@ -10,3 +10,5 @@ runs/
 
 *.task.json
 *.run.json
+HARBOR_EXPANSION_PLAN.md
+jobs/

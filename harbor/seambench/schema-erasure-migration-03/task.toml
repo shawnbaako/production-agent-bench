@@ -1,0 +1,20 @@
+version = "1.0"
+
+[metadata]
+author_name = "Shawn Baako"
+difficulty = "hard"
+category = "verification-and-migrations"
+tags = ["seambench", "postgres", "migrations", "idempotency", "anti-mock-gaming"]
+description = "Fix a multi-layered PostgreSQL migration schema-erasure bug and racy/non-idempotent partial-refund seam hidden behind 100%-passing mocked unit tests."
+
+[verifier]
+timeout_sec = 120.0
+
+[agent]
+timeout_sec = 600.0
+
+[environment]
+build_timeout_sec = 300.0
+cpus = 2
+memory_mb = 2048
+storage_mb = 4096

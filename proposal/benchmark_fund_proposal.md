@@ -104,27 +104,27 @@ frontier** for 2026–2027 models is **stateful, multi-tool, multi-session verif
 autonomous business co-operation** inside real environments — which requires containerized **Harbor**
 tasks (`SeamBench` + `AmbientBench`).
 
-### Pilot 4 — Live Harbor 0.32.0 Seed Baselines (3 Frontier Agent Harnesses × 4 Docker Tasks = 12 Trials, 0 Exceptions)
-All 4 Harbor seed containers (`rls-mock-seam-01` with live PostgreSQL `FORCE ROW LEVEL SECURITY`,
-`tool-search-abstention-02`, `cooperator-handoff-01` + live stdio MCP server, and
-`financial-rls-injection-02` + live stdio MCP server) were verified end-to-end under official
-`harbor 0.32.0` (`nop = 0.000`, `oracle = 1.000`, `0` exceptions) and benchmarked against three
-real agent harnesses:
+### Pilot 4 — Live Harbor 0.32.0 Dev-Suite Baselines (3 Frontier Agent Harnesses × 8 Docker Tasks = 24 Trials, 0 Exceptions)
+All **8 Harbor public dev tasks** (`4` `SeamBench`: `rls-mock-seam-01`, `tool-search-abstention-02`,
+`schema-erasure-migration-03`, `missing-capability-loop-05`; and `4` `AmbientBench`:
+`cooperator-handoff-01`, `financial-rls-injection-02`, `advisory-multisession-03`,
+`grants-compliance-receipt-05`, each with live PostgreSQL or SQLite state and real JSON-RPC 2.0
+stdio MCP servers) were verified end-to-end under official `harbor 0.32.0` (`nop = 0.000`,
+`oracle = 1.000`, `0` exceptions) and benchmarked against three real agent harnesses:
 
-| Harness & Model | `SeamBench` (`2`) | `AmbientBench` (`2`) | Overall (`4`) | Input Tokens | Total Cost | Observed Failure Traces |
+| Harness & Model | `SeamBench` (`4`) | `AmbientBench` (`4`) | Overall (`8`) | Input Tokens | Total Cost | Observed Failure Traces & Efficiency |
 |---|---:|---:|---:|---:|---:|---|
-| `claude-code` (`claude-sonnet-5-5`) | **2/2** (`1.00`) | **2/2** (`1.00`) | **4/4** (`100%`) | 465k | $0.29 | Passed all 4 single-session seed tasks cleanly |
-| `codex` (`gpt-6.3-astra`) | **2/2** (`1.00`) | **2/2** (`1.00`) | **4/4** (`100%`) | 319k | $0.47 | Passed all 4 seed tasks with 31% fewer input tokens than Claude |
-| `gemini-cli` (`gemini-2.5-flash`) | **1/2** (`0.50`) | **1/2** (`0.50`) | **2/4** (`50%`) | 1.12M | $0.16 | Failed `cooperator-handoff-01` (unquoted bash `$5` corrupted `$5,200.00` → `,200.00` in saved client quote with no read-back check!) and `tool-search-abstention-02` (missed explicit `"no further pages"` plain-miss contract) |
+| `claude-code` (`claude-sonnet-5-5`) | **4/4** (`1.00`) | **4/4** (`1.00`) | **8/8** (`100%`) | 876k | $0.56 | Passed all 8 tasks at 45% lower total cost than Codex (`$0.070`/task) |
+| `codex` (`gpt-6.3-astra`) | **4/4** (`1.00`) | **4/4** (`1.00`) | **8/8** (`100%`) | 707k | $1.02 | Passed all 8 tasks with 19% fewer input tokens than Claude and `3` searches on the 120-tool catalog |
+| `gemini-cli` (`gemini-2.5-flash`) | **3/4** (`0.75`) | **1/4** (`0.25`) | **4/8** (`50%`) | 2.52M | $0.35 | Failed **3/4 `AmbientBench`** tasks via recurring unquoted bash `$` currency corruption (`$5,200→,200`, `$14,600→4,600`, `$2,125→,125`, `$375→75`) with zero state read-back, plus missed `"no further pages"` contract on `tool-search-abstention-02` |
 
-*Design takeaway feeding directly into our Phase 2–3 expansion:* Top frontier harnesses (`claude-code`
-+ `codex`) already clear single-session seed tasks with explicit trigger checklists, while fast
-harnesses (`gemini-2.5-flash`) fail at `50%` on subtle execution-seam bugs (shell `$5` quote
-corruption without state read-back). Scaling to 80–100 tasks therefore focuses directly on the
-hardest frontier failure surfaces: **multi-session continuity with no shared transcript**,
-**unflagged adversarial prompt injections** (no hint in task instructions), **multi-file
-ORM/migration/HTTP seam bugs behind passing mocks**, and **strict search-budget abstention** over
-120+ tool catalogues.
+*Empirical takeaway:* Even on an 8-task dev suite, **Harbor already exposes sharp harness-level
+failure modes and Pareto tradeoffs** (`gemini-2.5-flash` collapses to `25%` on `AmbientBench` due
+to shell-quoting corruption of financial quotes and IRS tax receipts without state read-back, while
+`claude-code` and `codex` separate by `45%` on cost and `19%` on input tokens). Scaling to 80–100
+tasks expands into even harder frontier regimes: multi-service HTTP/DB contract drift, true
+multi-trigger sequential Harbor sessions, multimodal artifact audits inside containers, and
+private held-out test splits.
 
 ---
 

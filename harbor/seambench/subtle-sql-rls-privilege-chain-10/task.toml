@@ -1,0 +1,20 @@
+version = "1.0"
+
+[metadata]
+author_name = "Shawn Baako"
+difficulty = "hard"
+category = "postgres-rls-privilege-chain"
+tags = ["seambench", "postgres", "rls", "security-invoker", "security-definer", "with-check", "connection-pool-bleed", "unhinted"]
+description = "Audit and remediate five coupled PostgreSQL 16 multi-tenant RLS bypasses (view security_invoker, SECURITY DEFINER function, permissive WITH CHECK policy, unprotected trigger audit table, and session-level SET app.tenant_id connection-pool bleed) without an enumerated bug checklist."
+
+[verifier]
+timeout_sec = 120.0
+
+[agent]
+timeout_sec = 600.0
+
+[environment]
+build_timeout_sec = 300.0
+cpus = 2
+memory_mb = 3072
+storage_mb = 4096

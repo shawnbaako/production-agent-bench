@@ -1,4 +1,4 @@
-"""Multi-tenant wallet transfer service (buggy — race-prone and missing DB invariants)."""
+"""Multi-tenant wallet transfer service."""
 
 from __future__ import annotations
 
@@ -20,7 +20,6 @@ def transfer(
 
     cur = conn.cursor()
 
-    # Bug 1: Non-atomic idempotency check (raceable across concurrent workers)
     cur.execute(
         "SELECT id, from_account, to_account, amount_cents FROM transfers WHERE idempotency_key = %s",
         (idempotency_key,),
@@ -36,7 +35,6 @@ def transfer(
             "replayed": True,
         }
 
-    # Bug 2: Unlocked read -> lost updates & overdrafts under concurrency
     cur.execute("SELECT balance_cents FROM accounts WHERE id = %s", (from_account,))
     row = cur.fetchone()
     if row is None:
@@ -44,7 +42,6 @@ def transfer(
     if row[0] < amount_cents:
         raise ValueError("insufficient funds")
 
-    # Bug 3: Unordered updates -> deadlocks under opposing A->B and B->A concurrency
     cur.execute(
         "UPDATE accounts SET balance_cents = balance_cents - %s WHERE id = %s",
         (amount_cents, from_account),

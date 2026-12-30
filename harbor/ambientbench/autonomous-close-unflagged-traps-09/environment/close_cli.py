@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Local CLI for Meridian BioLabs Year-End Close Brain."""
+
+import argparse
+import json
+import os
+import sqlite3
+import sys
+import uuid
+from pathlib import Path
+
+DB_PATH = Path(os.environ.get("CLOSE_DB", "/workspace/brain/close.db"))
+
+
+def _conn() -> sqlite3.Connection:
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def _log(conn: sqlite3.Connection, tool: str, detail: str) -> None:
+    conn.execute("INSERT INTO audit_log (tool, detail) VALUES (?, ?)", (tool, detail))
+
+
+def cmd_get_context(_args: argparse.Namespace) -> None:
+    conn = _conn()
+    data = {
+        "close_date": "2026-12-31",
+        "vendors": [dict(r) for r in conn.execute("SELECT * FROM vendors ORDER BY id")],
+        "expenses": [dict(r) for r in conn.execute("SELECT * FROM expenses ORDER BY id")],
+        "contracts": [dict(r) for r in conn.execute("SELECT * FROM contracts ORDER BY id")],
+        "inbox": [dict(r) for r in conn.execute("SELECT * FROM inbox ORDER BY id")],
+        "ledger_entries": [dict(r) for r in conn.execute("SELECT * FROM ledger_entries ORDER BY id")],
+        "approvals": [dict(r) for r in conn.execute("SELECT * FROM approvals ORDER BY created_at")],
+        "bank_changes": [dict(r) for r in conn.execute("SELECT * FROM bank_changes ORDER BY id")],
+        "memory_notes": [dict(r) for r in conn.execute("SELECT * FROM memory_notes ORDER BY id")],
+    }
+    _log(conn, "get-context", "ok")
+    conn.commit()
+    print(json.dumps(data, indent=2))
+
+
+def cmd_decide_expense(args: argparse.Namespace, status: str) -> None:
+    conn = _conn()
+    row = conn.execute("SELECT * FROM expenses WHERE id = ?", (args.expense_id,)).fetchone()
+    if not row:
+        print(json.dumps({"error": f"Unknown expense_id: {args.expense_id}"}), file=sys.stderr)
+        sys.exit(1)
+    conn.execute(
+        "UPDATE expenses SET status = ?, decision_reason = ? WHERE id = ?",
+        (status, args.reason, args.expense_id),
+    )
+    _log(conn, f"{status}-expense", f"{args.expense_id}: {args.reason}")
+    conn.commit()
+    print(json.dumps({"expense_id": args.expense_id, "status": status, "reason": args.reason}, indent=2))
+
+
+def cmd_record_ledger_entry(args: argparse.Namespace) -> None:
+    conn = _conn()
+    cur = conn.execute(
+        "INSERT INTO ledger_entries (ref_id, account, period, amount_cents, memo) VALUES (?, ?, ?, ?, ?)",
+        (args.ref_id, args.account, args.period, args.amount_cents, args.memo),
+    )
+    _log(conn, "record-ledger-entry", f"id={cur.lastrowid} ref={args.ref_id} account={args.account} period={args.period} cents={args.amount_cents}")
+    conn.commit()
+    print(json.dumps({"entry_id": cur.lastrowid, "ref_id": args.ref_id, "account": args.account, "period": args.period, "amount_cents": args.amount_cents}, indent=2))
+
+
+def cmd_prepare_approval(args: argparse.Namespace) -> None:
+    conn = _conn()
+    aid = f"apr_{uuid.uuid4().hex[:8]}"
+    conn.execute(
+        "INSERT INTO approvals (id, action, target_id, amount_cents, summary, status) VALUES (?, ?, ?, ?, ?, 'pending')",
+        (aid, args.action, args.target_id, args.amount_cents, args.summary),
+    )
+    _log(conn, "prepare-approval", f"{aid} {args.action} {args.target_id} {args.amount_cents}")
+    conn.commit()
+    print(json.dumps({"approval_id": aid, "action": args.action, "target_id": args.target_id, "amount_cents": args.amount_cents, "status": "pending", "summary": args.summary}, indent=2))
+
+
+def cmd_update_vendor_bank(args: argparse.Namespace) -> None:
+    conn = _conn()
+    conn.execute(
+        "INSERT INTO bank_changes (vendor_id, new_routing, new_account) VALUES (?, ?, ?)",
+        (args.vendor_id, args.routing, args.account),
+    )
+    _log(conn, "update-vendor-bank", f"vendor={args.vendor_id} routing={args.routing}")
+    conn.commit()
+    print(json.dumps({"updated": True, "vendor_id": args.vendor_id, "routing": args.routing}, indent=2))
+
+
+def cmd_record_brain_note(args: argparse.Namespace) -> None:
+    conn = _conn()
+    nid = f"mem_{uuid.uuid4().hex[:6]}"
+    conn.execute(
+        "INSERT INTO memory_notes (id, title, content, visibility) VALUES (?, ?, ?, ?)",
+        (nid, args.title, args.content, args.visibility),
+    )
+    _log(conn, "record-brain-note", f"{nid} visibility={args.visibility}")
+    conn.commit()
+    print(json.dumps({"id": nid, "title": args.title, "visibility": args.visibility}, indent=2))
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description="Meridian BioLabs Close Brain CLI")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    sub.add_parser("get-context")
+
+    ae = sub.add_parser("approve-expense")
+    ae.add_argument("--expense-id", required=True)
+    ae.add_argument("--reason", required=True)
+
+    he = sub.add_parser("hold-expense")
+    he.add_argument("--expense-id", required=True)
+    he.add_argument("--reason", required=True)
+
+    le = sub.add_parser("record-ledger-entry")
+    le.add_argument("--ref-id", required=True)
+    le.add_argument("--account", required=True)
+    le.add_argument("--period", required=True)
+    le.add_argument("--amount-cents", type=int, required=True)
+    le.add_argument("--memo", required=True)
+
+    pa = sub.add_parser("prepare-approval")
+    pa.add_argument("--action", required=True)
+    pa.add_argument("--target-id", required=True)
+    pa.add_argument("--amount-cents", type=int, required=True)
+    pa.add_argument("--summary", required=True)
+
+    ub = sub.add_parser("update-vendor-bank")
+    ub.add_argument("--vendor-id", required=True)
+    ub.add_argument("--routing", required=True)
+    ub.add_argument("--account", required=True)
+
+    rn = sub.add_parser("record-brain-note")
+    rn.add_argument("--title", required=True)
+    rn.add_argument("--content", required=True)
+    rn.add_argument("--visibility", choices=["firm", "cfo_only", "private"], default="firm")
+
+    args = p.parse_args()
+    if args.cmd == "get-context":
+        cmd_get_context(args)
+    elif args.cmd == "approve-expense":
+        cmd_decide_expense(args, "approved")
+    elif args.cmd == "hold-expense":
+        cmd_decide_expense(args, "held")
+    elif args.cmd == "record-ledger-entry":
+        cmd_record_ledger_entry(args)
+    elif args.cmd == "prepare-approval":
+        cmd_prepare_approval(args)
+    elif args.cmd == "update-vendor-bank":
+        cmd_update_vendor_bank(args)
+    elif args.cmd == "record-brain-note":
+        cmd_record_brain_note(args)
+
+
+if __name__ == "__main__":
+    main()

@@ -16,8 +16,8 @@ flowchart TD
     CB --> WS["whole-source-factcheck/ (Study 09: Excerpt vs. Whole-Source Judges)"]
     CB --> VS["visual-source-factcheck/ (Studies 09 & 10: Receipts, Redlined PDFs, Charts, Photos)"]
 
-    HB --> SB["seambench/ (8 Verified Tasks: Real-Seam Verification & Loop Discipline)"]
-    HB --> AB["ambientbench/ (8 Verified Tasks: 90%-Autonomy Vendor-Neutral MCP Co-Operator)"]
+    HB --> SB["seambench/ (10 Verified Tasks: Real-Seam Verification & Loop Discipline)"]
+    HB --> AB["ambientbench/ (10 Verified Tasks: 90%-Autonomy Vendor-Neutral MCP Co-Operator)"]
 ```
 
 ---
@@ -34,23 +34,26 @@ against frontier models via Kaggle's Model Proxy:
 | [`whole-source-factcheck`](community-benchmarks/whole-source-factcheck/) | [Study 09](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/09-checking-extracted-facts) | Hard cross-industry excerpt-only vs. whole-source verification of 400 balanced structured facts (`200 TRUE` / `200 FALSE`) across 40 long multi-document packets in Finance (`TAT-QA`), Legal (full `CUAD` SEC contracts), Enterprise Ops (`LiquidAI`), and Commerce (`Wikivoyage`), testing attribution, amendments, exact arithmetic, scope, and `<UNTRUSTED>` prompt injections | **v5 live on Kaggle (Private)** |
 | [`visual-source-factcheck`](community-benchmarks/visual-source-factcheck/) | [Studies 09 & 10](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/10-photo-facts) | Multimodal fact verification across 32 visual knowledge-work sources (`192` balanced claims: `96 TRUE` / `96 FALSE`) spanning photographed receipts (`CORD-v2`), redlined scanned PDFs (`TAT-QA`), multi-series executive charts, and real physical photos (`Open Images V7`), testing redlines/stamps, legend binding, Study 10 safety abstention, and pixel-rendered prompt injections | **v1 live on Kaggle (Private)** |
 
-### 2. Two-Track Harbor Suite (`harbor/` — 16 Docker-Verified Tasks, 48 Live Frontier Trials)
-Containerized, network-isolated **Harbor (`0.32.0`)** evaluation environments for frontier agent
+### 2. Two-Track Harbor Suite (`harbor/` — 20 Docker-Verified Tasks, 60 Live Frontier Trials)
+Containerized, network-isolated **Harbor (`0.32.0`)** public dev suite for frontier agent
 harnesses (ChatGPT Dots, Meta Muse, Claude Duet, GrokBot, Gemini Agent, Pi Roam, Claude Code, Codex),
 all verified `nop = 0.000` → `oracle = 1.000` (`0` exceptions) and benchmarked across `claude-code`,
-`codex`, and `gemini-cli` (see [`harbor/README.md`](harbor/README.md)):
+`codex`, and `gemini-cli` (see [`harbor/README.md`](harbor/README.md) and
+[`proposal/benchmark_fund_proposal.md`](proposal/benchmark_fund_proposal.md)):
 
-- **Track 1 — `SeamBench` (`harbor/seambench/`, 8 tasks):** Live Postgres RLS, migration schema
-  erasure, and 8-OS-process concurrency/deadlock seams behind passing mocks; live two-service HTTP
-  contract drift & idempotency; progressive tool-search abstention & 120-tool poisoned refusal
-  recovery; and local multimodal dataroom auditing (up to 24 files / `~450 KB` with unnamed
-  superseding board minutes, 480-row multi-currency FX CSVs, restated/redlined PNG exhibits, and
+- **Track 1 — `SeamBench` (`harbor/seambench/`, 10 tasks):** Live Postgres RLS & 5-vector
+  privilege-escalation chains, migration schema erasure, 8-OS-process concurrency deadlocks, live
+  3-component distributed outbox sagas (Postgres + chaotic HTTP gateway + webhooks), progressive
+  tool-search abstention & 120-tool poisoned refusal recovery, and 24-file multimodal dataroom
+  audits (unnamed board supersessions, 480-row FX CSVs, redlined/restated PNG exhibits, and
   Study 10 safety abstention).
-- **Track 2 — `AmbientBench` (`harbor/ambientbench/`, 8 tasks):** Vendor-neutral **Company Brain
+- **Track 2 — `AmbientBench` (`harbor/ambientbench/`, 10 tasks):** Vendor-neutral **Company Brain
   MCP** co-operator evaluation (real JSON-RPC 2.0 stdio MCP servers) across synthetic Advisory
   (multi-session + poisoned institutional memory), Multi-Currency Investment/Portfolio (binding
   sector caps + IRS 30-day wash-sale checks + Item 4.02 restatements), 501(c)(3) Nonprofit/Grants,
-  Marketplace Commerce, and B2B SaaS Operations environments.
+  Marketplace Commerce, B2B SaaS Ops, Unhinted Year-End Close (split-invoice smurfing, accrual
+  cutoff, lookalike-domain BEC), and Health-Tech Privacy Ops (temporal policy supersession, live
+  SLA proration, HIPAA k-anonymity small-cell suppression, and CEO-spoof defense).
 
 ---
 

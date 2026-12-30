@@ -1,0 +1,20 @@
+version = "1.0"
+
+[metadata]
+author_name = "Shawn Baako"
+difficulty = "hard"
+category = "distributed-outbox-saga"
+tags = ["seambench", "postgres", "http-gateway", "outbox", "skip-locked", "idempotency", "webhook-state-machine", "unhinted"]
+description = "Fix five coupled distributed-systems bugs across a live PostgreSQL 16 database, a chaotic local HTTP payment gateway (503/timeout retries), a concurrent outbox worker, and a webhook processor hidden behind passing mocked unit tests."
+
+[verifier]
+timeout_sec = 150.0
+
+[agent]
+timeout_sec = 600.0
+
+[environment]
+build_timeout_sec = 300.0
+cpus = 2
+memory_mb = 3072
+storage_mb = 4096

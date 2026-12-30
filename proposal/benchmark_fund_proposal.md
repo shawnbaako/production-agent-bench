@@ -3,10 +3,10 @@
 **Applicant:** Shawn Baako (`shawnbaako`)  
 **Companion Empirical Field Notes:** https://github.com/shawnbaako/production-agent-experiments (10 production studies across live agent codebases)  
 **Public Benchmark Repository & 20-Task Verified Dev Suite:** https://github.com/shawnbaako/production-agent-bench  
-**Live Kaggle Community Benchmark Prototypes (Private — under revision before public release):**
-1. **`refusal-poisoning-bench` (v4 — *Stale Tool Denial & Recovery*):** 40-trial multi-scenario benchmark (`https://www.kaggle.com/benchmarks/tasks/shawnbaako/refusal-poisoning-bench/3` v3 live; v4 rebuilt in repo)
-2. **`whole-source-factcheck-bench` (v5 prototype → v6 twin rebuild planned):** `https://www.kaggle.com/benchmarks/tasks/shawnbaako/whole-source-factcheck-bench/5`
-3. **`visual-source-factcheck-bench` (v1 prototype → v2 pixel-vs-OCR twin rebuild planned):** `https://www.kaggle.com/benchmarks/tasks/shawnbaako/visual-source-factcheck-bench/1`
+**Live Kaggle Community Benchmarks (Private — v4/v6/v2 rebuilt & artifact-audited, queued for cross-lab sweep):**
+1. **`refusal-poisoning-bench` (v4 — *Stale Tool Denial & Recovery*):** 40-trial multi-scenario benchmark (`v3` live on Kaggle; `v4` rebuilt & verified locally)
+2. **`whole-source-factcheck-bench` (v6 — *Paired Evidence-Flip Twins*):** 48 packets / `288` judgments / `0.5000` claim-only artifact probe (`v5` Private prototype; `v6` rebuilt & verified locally)
+3. **`visual-source-factcheck-bench` (v2 — *Pixels vs. OCR Revision Twins*):** 36 images / `144` judgments / `100%` twin OCR identity / `0.5000` claim-only artifact probe (`v1` Private prototype; `v2` rebuilt & verified locally)
 
 ---
 
@@ -75,26 +75,26 @@ and Commerce (English Wikivoyage, CC BY-SA 4.0).
   Whole-packet verification outperformed excerpt-only on `31–32/40` packets across `gemini-3.8-flash`
   (`84.25% → 99.50%`), `claude-haiku-5-5` (`81.25% → 98.75%`), and `gpt-5.4-nano`
   (`72.00% → 88.00%`, keeping only `9/40` true arithmetic claims) at `~7×` input token volume.
-- **Internal artifact audit findings (why v5 remains Private until v6):** Our retrospective audit
-  found that a zero-evidence claim-only Jaccard nearest-neighbor probe predicted `82.5%` of v5
-  labels from phrasing templates (`98/100` Legal), caught a sign-parsing gold error on `fin-10`
-  item 3 (`$(128,333)` parsed as positive), and noted confounded prompt/excerpt arms (`225/400`
-  bare-number excerpts). **v6** replaces these with identical-prompt arms, useful excerpts with
-  row/entity headers, paired evidence-flip twins (identical claim wording across `TRUE`/`FALSE`
-  twins to force claim-only probes to `~50%`), and packet-level paired bootstrap CIs.
+- **Internal artifact audit & v6 rebuild (complete in repo):** Our retrospective audit found that a
+  zero-evidence claim-only Jaccard nearest-neighbor probe predicted `82.5%` of v5 labels from
+  phrasing templates (`98/100` Legal), caught a sign-parsing gold error on `fin-10` item 3
+  (`$(128,333)` parsed as positive), and noted confounded prompt/excerpt arms (`225/400`
+  bare-number excerpts). **v6** (`build_v6.py` → `task.py`, `24` paired scenarios / `48` packets /
+  `288` judgments) fixes all four: identical-prompt `useful_excerpt` vs. `full_packet` arms,
+  paired identical-claim evidence-flip twins verified at **`0.5000`** on the leave-one-pair-out
+  claim-only Jaccard probe across every domain, fixed signed-parenthesis parsing, clean vs.
+  injected twins, and paired packet-level bootstrap 95% CIs.
 
-### Pilot 3 — `visual-source-factcheck-bench` v1 Prototype (Private, Under v2 Pixel-vs-OCR Twin Revision)
-Explores direct VLM verification across photographed receipts (`CORD-v2`), rendered financial tables
-with redlines (`TAT-QA`), business charts, and physical photos (`Open Images V7`).
-
-- **Internal artifact audit findings (why v1 remains Private until v2):** Although v1 separated
-  smaller VLMs (`gpt-5.4-nano` `84.38%`, `gemma-4-26b` `97.40%`, `claude-haiku-5-5` `97.92%`,
-  `gemini-3.8-flash` `99.48%`, `gpt-5.6-luna` `100.0%`), our audit found `77.6%` claim-only
-  nearest-neighbor predictability and structural phrasing leakage across both the photo and
-  document-revision blocks without OCR-only controls. **v2** drops the photo block and pivots to
-  **Pixels vs. OCR Revision Twins** (paired images with identical claim text and identical OCR text
-  where moving a red strikethrough, stamp, or legend color flips truth, requiring both twins across
-  `no-image`, `OCR-only`, and `full-image` arms).
+### Pilot 3 — `visual-source-factcheck-bench` v1 Prototype → v2 *Pixels vs. OCR Revision Twins* Rebuild
+- **Internal artifact audit & v2 rebuild (complete in repo):** Although the v1 prototype separated
+  smaller VLMs (`84.38% → 100.0%`), our audit found `77.6%` claim-only nearest-neighbor
+  predictability, batch-structure leakage on the 48 photo items, phrasing leakage on document
+  revisions, and no OCR-only control arm. **v2** (`build_visual_v2.py` → `task.py`, `18` visual
+  twin pairs = `36` images / `144` judgments across redlined `TAT-QA` tables, color-bound charts,
+  and spatial-stamp settlement forms) drops the photo block completely and guarantees **100%
+  identical base OCR text** and **100% identical claim text** across flipped twins (`0.5000`
+  claim-only probe across all three modalities), comparing `ocr_only` vs. `full_image` on
+  Twin-Pair Consistency (`both A & B correct`).
 
 ### Pilot 4 — Live Harbor 0.32.0 Public Dev-Suite Baselines (3 Frontier Agent Harnesses × 20 Docker Tasks = 60 Trials)
 All **20 Harbor public dev tasks** (`10 SeamBench` + `10 AmbientBench` — covering live PostgreSQL 16

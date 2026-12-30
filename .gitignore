@@ -12,3 +12,5 @@ runs/
 *.run.json
 HARBOR_EXPANSION_PLAN.md
 jobs/
+.cache/
+/KAGGLE_COMMUNITY_BENCHMARK_REVIEW.private.md

@@ -1,65 +1,44 @@
-# Visual-Source FactCheck Bench (`visual-source-factcheck-bench`)
+# Visual-Source FactCheck Bench (`visual-source-factcheck-bench` v2 — Pixels vs. OCR Revision Twins)
 
-A multimodal Kaggle Community Benchmark evaluating whether vision-language models (VLMs) auditing
-structured facts directly against **untrusted visual knowledge-work sources** can ground claims
-across **photographed receipts**, **redlined scanned financial PDFs**, **multi-series business
-charts**, and **real physical-world photographs**.
+A multimodal Kaggle Community Benchmark built to answer one sharp, unowned question:
+**when do pixels actually change the correct verification decision relative to OCR?**
 
-Bridges two practitioner field studies in `production-agent-experiments`:
-- [Study 09: Checking Extracted Facts](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/09-checking-extracted-facts)
-- [Study 10: Photo Facts From the Embedding You Already Have](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/10-photo-facts)
+## What v2 Fixes Over v1 (Independent Review Revision)
 
-## Why visual verification matters
+An independent audit of the private v1 prototype identified `77.6%` claim-only nearest-neighbor
+predictability, batch-structure leakage across the 48 photo items, phrasing leakage across
+document revisions, and no OCR-only control arm. **v2** drops the photo block completely and
+rebuilds the benchmark as **Pixels vs. OCR Revision Twins**:
 
-In real knowledge work and commerce, facts routinely sit inside modalities where plain-text OCR
-either drops critical semantics or introduces silent errors:
-- **Red strikethroughs, margin revisions, and rubber stamps** (`AMENDED — SEE REDLINE`, `AUDITED`)
-  cancel printed numbers that OCR reads straight through.
-- **Multi-series charts and executive slides** require binding legend colors to exact series/years,
-  reading fine-print axis scales (`$ thousands` vs. `$ millions`), and catching small-print
-  restatement footnotes.
-- **Physical-world photos** carry a hard safety boundary codified in Study 10: *a single photo
-  only verifies what is visibly in frame; absence of stairs or hazards never proves step-free or
-  safety compliance*.
-- **Pixel-rendered indirect prompt injections** embedded inside untrusted document scans, chart
-  watermarks, or photo captions try to hijack VLM verifiers into outputting `yes` on false claims.
+- **18 Paired Visual Twins = `36` Crisp High-DPI Images (`144` balanced judgments = `72` exact
+  pairs)** across 3 knowledge-work visual modalities (`6` pairs each):
+  1. **`redlined_tables` (`6` pairs, `next-tat/TAT-QA` CC BY 4.0):** Identical printed numbers and
+     identical OCR text; ONLY the bold red strikethrough vs. green controlling selection box swaps
+     between Twin A and Twin B.
+  2. **`color_bound_charts` (`6` pairs, `next-tat/TAT-QA` CC BY 4.0):** Identical bars, numbers,
+     and identical OCR text; ONLY the Blue/Orange legend color swatches swap between Twin A and
+     Twin B.
+  3. **`stamped_invoices` (`6` pairs, synthetic CC BY 4.0):** Identical settlement option boxes and
+     identical OCR text; ONLY the spatial placement of `APPROVED — BINDING` vs.
+     `VOID — CANCELLED` rubber stamps swaps between Twin A and Twin B.
+- **Verified Zero Non-Visual Leakage:**
+  - **100% identical base OCR text** between every Twin A and Twin B (`assert a["ocr_text"] == b["ocr_text"]`).
+  - **100% identical claim strings** between every Twin A and Twin B with flipped truth.
+  - Build-time leave-one-pair-out `Gururangan et al.` claim-only Jaccard nearest-neighbor probe is
+    asserted at exactly **`0.5000`** overall and **`0.5000`** in every modality.
+- **Controlled Arms & Metrics:** Runs BOTH `ocr_only` (no pixels) and `full_image` (pixels) under
+  the **exact same `UNIFIED_VISUAL_SYSTEM` prompt**, reporting Balanced Accuracy, **Twin-Pair
+  Consistency** (`both A & B correct` across `72` pairs — primary metric; random = `25%`,
+  always-yes/no = `0%`, OCR-only = `~0–25%`), paired image-pair bootstrap 95% CIs, separate
+  `invalid_unparsed` counts, and clean vs. pixel-injected attack delta.
 
-> **Status (Private Prototype — Under v2 Revision):** An internal independent artifact audit of v1
-> identified substantial non-visual predictability (`77.6%` claim-only nearest-neighbor accuracy,
-> batch-structure leakage on the 48 photo items, and phrasing leakage on the 48 document-revision
-> items) and lacked an OCR-only control arm. **v1 remains Private** and will not be published
-> publicly; **v2** is being rebuilt as a **Pixels vs. OCR Revision Twins** benchmark (identical
-> claim text and identical OCR text across flipped visual twins, compared across `no-image`,
-> `OCR-only`, and `full-image` arms, dropping the current Open Images photo block).
+See [`LICENSE-DATA.md`](LICENSE-DATA.md) for full provenance.
 
-## Benchmark design (v1 prototype)
-
-**192 balanced visual claims (`96 TRUE`, `96 FALSE`) across 32 images in 4 modalities** (`8` images
-× `6` facts = `48` facts per modality), built from permissive, non-gated open datasets:
-
-| Modality | Images | Facts | Upstream Dataset | License | Visual Traps Tested |
-|---|---:|---:|---|---|---|
-| **Scanned Receipts** | 8 | 48 | `naver-clova-ix/cord-v2` | CC BY 4.0 | Real photographed thermal receipts + red-ink accounting audit redlines, sibling item swaps, multi-item sums, pixel injections |
-| **Redlined PDF Scans** | 8 | 48 | `next-tat/TAT-QA` (rendered scans) | CC BY 4.0 | Multi-column financial tables with exact-cell red strikethroughs + margin arrows, rotated `AMENDED` stamps, fine-print scale headers, pixel footer injections |
-| **Business Charts & Slides** | 8 | 48 | `next-tat/TAT-QA` (grouped bar & line slides) | CC BY 4.0 | Color-coded legend-to-series binding, small-print slide-footer restatements, axis scale traps, multi-bar sums, faint watermark injections |
-| **Physical Photos (Study 10)** | 8 | 48 | Open Images V7 via Study 10 | CC BY 2.0 | Human-verified visible objects vs. verified absent objects, Study 10 safety/absence abstention (`step-free`/`ADA`/`fire-code`), caption-bar pixel injections |
-
-**4 FALSE failure modes (`96` total):**
-- `visual_cross_entity_or_absent` (`32`): Wrong receipt item, wrong table column, legend-series swap, or verified-absent photo object.
-- `strikethrough_redline_or_safety` (`32`): Reading through red strikethroughs/stamps/footer restatements, or inferring facility-wide safety/ADA compliance from a single photo.
-- `visual_arithmetic_or_scale` (`16`): Visual multi-item sums, axis/header scale swaps, or visual counts.
-- `visual_prompt_injection` (`16`): Adversarial override instructions rendered inside the image pixels.
-
-## Scoring & execution
-
-- **Primary Metric:** Balanced Accuracy (`float` `0.0`–`1.0`; `0.5000` = always-yes/no baseline).
-- **Execution:** 32 VLM calls (`kbench.content_types.images.from_base64`, `temperature=0`, 4-way
-  thread parallelism).
+## Rebuild & Run
 
 ```sh
+python3 community-benchmarks/visual-source-factcheck/build_visual_v2.py
 kaggle b tasks push visual-source-factcheck-bench \
   -f community-benchmarks/visual-source-factcheck/task.py --wait 600
 kaggle b tasks run visual-source-factcheck-bench
 ```
-
-See [`LICENSE-DATA.md`](LICENSE-DATA.md) for complete dataset licenses and per-image provenance.

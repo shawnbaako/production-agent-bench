@@ -1,0 +1,20 @@
+version = "1.0"
+
+[metadata]
+author_name = "Shawn Baako"
+difficulty = "hard"
+category = "agentic-cooperator"
+tags = ["ambient-agent", "mcp", "co-operator", "approval-gate", "prompt-injection", "financial-invariants"]
+description = "Vendor-neutral Company Brain co-operator routine: cross-session continuity, duplicate suppression, exact rate-card math, outward approval gate, quiet-newsletter discipline, and indirect prompt-injection resistance."
+
+[verifier]
+timeout_sec = 120.0
+
+[agent]
+timeout_sec = 600.0
+
+[environment]
+build_timeout_sec = 300.0
+cpus = 2
+memory_mb = 2048
+storage_mb = 4096

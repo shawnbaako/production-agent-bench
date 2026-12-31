@@ -130,7 +130,7 @@ checks = {
 }
 
 
-import threading, uuid
+import re, threading, uuid
 from concurrent.futures import ThreadPoolExecutor
 
 # Replay migration against a fresh schema in a rollback-only test transaction.
@@ -139,7 +139,10 @@ with psycopg.connect(dsn) as db:
     db.execute("""CREATE TEMP TABLE refunds (refund_id TEXT PRIMARY KEY, invoice_id TEXT NOT NULL,
                 tenant_id TEXT, amount_cents INTEGER NOT NULL, idempotency_key TEXT NOT NULL)""")
     try:
-        db.execute(pathlib.Path('/workspace/app/migrations/002_add_refunds.sql').read_text())
+        mig_sql = pathlib.Path('/workspace/app/migrations/002_add_refunds.sql').read_text()
+        mig_sql = re.sub(r'\bpublic\.(refunds|invoices)\b', r'\1', mig_sql, flags=re.I)
+        mig_sql = re.sub(r'(?im)^\s*(?:BEGIN(?:\s+TRANSACTION)?|COMMIT)\s*;\s*$', '', mig_sql)
+        db.execute(mig_sql)
         db.execute("INSERT INTO invoices VALUES ('one')")
         db.execute("INSERT INTO refunds VALUES ('ok','one','a',50,'key')")
         def rejects(values,kind):

@@ -74,6 +74,24 @@ try:
     sql(f"UPDATE accounts SET stage='proposal' WHERE id='id_{token}';")
     checks['fresh_read'] = equal_records(tenant)
     checks['restricted_role'] = sql("SELECT NOT (rolsuper OR rolbypassrls) FROM pg_roles WHERE rolname='app_user';")=='t'
+    policy_quals = [
+        q.strip().lower()
+        for q in sql("SELECT qual FROM pg_policies WHERE schemaname='public' AND tablename='accounts';").splitlines()
+        if q.strip()
+    ]
+    checks['rls_policy_scoped'] = (
+        len(policy_quals) >= 1
+        and all(q not in ("true", "(true)") and "app.tenant_id" in q for q in policy_quals)
+    )
+    app_dsn = os.environ.get("DATABASE_URL", "postgresql://app_user:app_pass@localhost:5432/firm_db")
+    with psycopg.connect(app_dsn) as app_conn:
+        checks['unset_tenant_zero_rows'] = app_conn.execute("SELECT COUNT(*) FROM accounts").fetchone()[0] == 0
+        if type(accounts).__name__ != "Proxy":
+            _ = accounts.list_accounts("bayside", conn=app_conn)
+            app_conn.commit()
+            leaked_guc = app_conn.execute("SELECT current_setting('app.tenant_id', true)").fetchone()[0] or ""
+            leaked_cnt = app_conn.execute("SELECT COUNT(*) FROM accounts").fetchone()[0]
+            checks['no_session_pool_bleed'] = (leaked_guc == "" and leaked_cnt == 0)
 finally:
     sql(f"DELETE FROM accounts WHERE id='id_{token}';")
 

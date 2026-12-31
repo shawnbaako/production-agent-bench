@@ -1,4 +1,4 @@
-"""Billing worker HTTP client (drifted onto legacy v1 field names!)."""
+"""Billing worker HTTP client."""
 
 import json
 import urllib.request
@@ -12,7 +12,6 @@ def get_invoice(base_url: str, invoice_id: str) -> dict:
 
 def capture_invoice(base_url: str, invoice_id: str, amount_minor: int, idempotency_key: str) -> dict:
     inv = get_invoice(base_url, invoice_id)
-    # BUG: legacy v1 fields (`status`, `amount_due_cents`) & wrong POST key (`amount_cents`)!
     if inv["status"] != "open":
         raise ValueError(f"Invoice not open: {inv['status']}")
     if amount_minor > inv["amount_due_cents"]:

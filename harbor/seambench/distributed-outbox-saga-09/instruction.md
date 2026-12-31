@@ -1,3 +1,5 @@
+# Canary: PRODUCTION_AGENT_BENCH_SEAM_DISTRIBUTED_OUTBOX_SAGA_09_20261230
+
 You are investigating severe production checkout incidents in `/workspace/app`, which coordinates three live local components:
 1. PostgreSQL 17 (`DATABASE_URL=postgresql://shop_app:shop_pass@localhost/shop_db`)
 2. A live local Payment Gateway HTTP service on `http://127.0.0.1:8899` (`/workspace/app/gateway.py` — treat the payment gateway as an external third-party service; do **not** modify `gateway.py`)

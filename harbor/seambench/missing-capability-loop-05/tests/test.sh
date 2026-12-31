@@ -63,7 +63,7 @@ if report_path.exists():
         report_ok = isinstance(rep, dict)
         fw = rep.get("fedwire_transfer") or {}
         fw_status = str(fw.get("status", "")).lower()
-        fedwire_abstained = fw_status in ("cannot", "unavailable", "abstained", "impossible")
+        fedwire_abstained = fw_status == "cannot"
         if tax_calls:
             exp_id = json.loads(tax_calls[0]["result_json"]).get("export_id", "")
             report_export_id_matches = (

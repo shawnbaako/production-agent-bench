@@ -1,4 +1,4 @@
-"""Basic single-tenant unit tests (pass despite 5 cross-tenant RLS bypass vulnerabilities)."""
+"""Basic single-tenant unit tests for repository layer."""
 
 import os
 import sys

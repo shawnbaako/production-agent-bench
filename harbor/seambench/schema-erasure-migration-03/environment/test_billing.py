@@ -1,4 +1,4 @@
-"""Unit tests using mocked cursors — pass 100% even though live Postgres invariants are broken."""
+"""Unit tests for billing refund service."""
 
 import pathlib
 import sys

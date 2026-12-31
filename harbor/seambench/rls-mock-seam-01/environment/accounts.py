@@ -1,9 +1,4 @@
-"""Multi-tenant accounts reader.
-
-BUG: Queries PostgreSQL without setting the session-local RLS context (`app.tenant_id`),
-so under FORCE ROW LEVEL SECURITY `list_accounts` returns zero rows in production even
-though the mocked unit test suite passes 100%.
-"""
+"""Multi-tenant accounts reader."""
 
 import os
 from typing import Any
@@ -22,7 +17,6 @@ def list_accounts(tenant_id: str, *, conn: Any = None) -> list[dict[str, str]]:
         conn = psycopg.connect(DEFAULT_DSN)
     try:
         with conn.cursor() as cur:
-            # Missing: cur.execute("SELECT set_config('app.tenant_id', %s, true)", (tenant_id,))
             cur.execute(
                 "SELECT id, tenant_id, company, stage FROM accounts WHERE tenant_id = %s ORDER BY id",
                 (tenant_id,),

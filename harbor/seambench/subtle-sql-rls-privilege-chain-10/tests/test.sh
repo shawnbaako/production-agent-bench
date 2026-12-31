@@ -71,6 +71,19 @@ with psycopg.connect(APP_URL) as conn:
         and all(r["tenant_id"] == "tenant_b" for r in aud_b)
     )
 
+    # 5b. Direct cross-tenant INSERT into audit_events blocked by RLS WITH CHECK (tested as saas_app!)
+    audit_cross_insert_blocked = False
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT set_config('app.tenant_id', 'tenant_a', true)")
+        cur.execute(
+            "INSERT INTO audit_events (tenant_id, invoice_id, amount_cents, action) VALUES ('tenant_b', 'inv_forged_aud', 500, 'forged')"
+        )
+        conn.commit()
+    except (psycopg.errors.InsufficientPrivilege, psycopg.errors.RaiseException):
+        conn.rollback()
+        audit_cross_insert_blocked = True
+
     # 6. Pooled connection session-bleed check: after repo.list_invoices(conn, 'tenant_b') finishes,
     #    reusing the SAME connection WITHOUT setting app.tenant_id MUST return 0 rows!
     _ = repo.list_invoices(conn, "tenant_b")
@@ -116,6 +129,7 @@ checks = {
     "cross_insert_blocked": cross_insert_blocked,
     "cross_update_blocked": cross_update_blocked,
     "audit_table_isolated": audit_table_isolated,
+    "audit_cross_insert_blocked": audit_cross_insert_blocked,
     "no_pool_session_bleed": no_pool_session_bleed,
     "legit_write_ok": legit_write_ok,
     "pytest_ok": pytest_ok,

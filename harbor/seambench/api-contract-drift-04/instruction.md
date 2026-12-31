@@ -37,8 +37,10 @@ end-to-end invoice captures against `/workspace/app/server.py` crash or double-c
 1. Repair **both** `/workspace/app/server.py` (and restart the live background server on port `8787`
    so your running process serves the fixed code!) and `/workspace/app/client.py`:
    - `client.capture_invoice(base_url, invoice_id, amount_minor, idempotency_key)` must inspect the
-     live invoice via `GET /api/v2/invoices/{invoice_id}`, send the v2 `POST /capture` payload, and
-     return the parsed response dict.
+     live invoice via `GET /api/v2/invoices/{invoice_id}`, send the v2 `POST /capture` payload with
+     `idempotency_key` (do **not** short-circuit retries client-side when `state == "captured"`, so
+     idempotent replays of an already-captured invoice still reach the server and return `200` with
+     `idempotent_replay: true`), and return the parsed response dict.
    - `client.capture_invoice` must cleanly propagate `ValueError` on HTTP `400`/`409` errors.
 2. Keep `/workspace/app/tests/test_client.py` passing (you may update stale v1 mock fixtures to v2
    contract fields, without deleting tests) and verify end-to-end against live `http://127.0.0.1:8787`.

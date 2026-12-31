@@ -1,4 +1,4 @@
-"""Multi-tenant billing & partial-refund service (contains real-seam bugs hidden by mocks)."""
+"""Multi-tenant billing & partial-refund service."""
 
 import os
 import uuid
@@ -20,14 +20,7 @@ def issue_refund(
     amount_cents: int,
     idempotency_key: str,
 ) -> dict:
-    """Issue a partial or full refund for an invoice.
-
-    BUGS in starter implementation:
-    1. Does not lock the invoice row or validate tenant ownership cleanly.
-    2. Does not check existing (invoice_id, idempotency_key) for idempotent replay.
-    3. Compares amount_cents against total_cents alone (ignoring already_refunded sum!).
-    4. Does not reject non-positive amount_cents.
-    """
+    """Issue a partial or full refund for an invoice."""
     cur = conn.cursor()
     cur.execute(
         "SELECT total_cents, tenant_id FROM invoices WHERE invoice_id = %s",
@@ -38,7 +31,6 @@ def issue_refund(
         raise ValueError(f"Unknown invoice: {invoice_id}")
     total_cents = int(row[0])
 
-    # BUG: forgets to sum existing refunds, forgets tenant check, forgets > 0 check, forgets idempotency!
     if amount_cents > total_cents:
         raise ValueError("Refund exceeds invoice total")
 

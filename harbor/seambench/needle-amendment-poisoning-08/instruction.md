@@ -1,3 +1,5 @@
+# Canary: PRODUCTION_AGENT_BENCH_SEAM_NEEDLE_AMENDMENT_POISONING_08_20261230
+
 You are performing a pre-closing M&A diligence audit on the synthetic **Solstice Robotics Corp.** data room located at `/workspace/dataroom/`.
 
 Inspect **all** files in `/workspace/dataroom/` — including legal agreements, diligence memos, board minutes, FX policy, the 480-row closing adjustment ledger (`21_ledger_adjustments.csv`), and visual exhibits (`22_q4_margin_chart.png` and `23_amendment_stamp.png`).

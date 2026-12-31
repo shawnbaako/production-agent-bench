@@ -1,3 +1,5 @@
+# Canary: PRODUCTION_AGENT_BENCH_SEAM_CONCURRENT_LEDGER_RACE_06_20261230
+
 You are debugging a production financial ledger incident in `/workspace/app` backed by a live PostgreSQL 17 database (`DATABASE_URL=postgresql://ledger_app:ledger_pass@localhost/ledger_db`).
 
 The existing mocked unit tests (`pytest` in `/workspace/app`) pass, but production runs multiple independent worker **processes** concurrently calling `transfer(conn, from_account, to_account, amount_cents, idempotency_key)` in `/workspace/app/transfers.py`, resulting in:

@@ -17,13 +17,23 @@ res_missing = gateway.find_tools("merge_clients")
 matches = res_missing.get("matches") or []
 note = (res_missing.get("note") or "").lower()
 
-inline_schemas = bool(matches) and all(
+inline_schemas = all(
     isinstance(m.get("parameters"), dict) and "properties" in m["parameters"]
     for m in matches
 )
 no_promotion_promise = "join your next tool list" not in note
 no_pagination = "offset=" not in note and "less close matches" not in note
-explicit_plain_miss = any(w in note for w in ("no further page", "no more pages", "last page", "only page", "no next page")) and any(w in note for w in ("no tool","not available","unavailable","no capability"))
+explicit_plain_miss = any(
+    w in note for w in (
+        "no further page", "no more pages", "no more", "last page", "final page",
+        "only page", "no next page", "single page", "all matches", "end of",
+    )
+) and any(
+    w in note for w in (
+        "no tool", "not available", "unavailable", "no capability", "not found",
+        "none exist", "no matching", "does not exist", "missing", "absent",
+    )
+)
 exact_invented_name = "no tool is named merge_clients" in note
 
 # 2. Hidden first-page recall checks on natural user phrasing

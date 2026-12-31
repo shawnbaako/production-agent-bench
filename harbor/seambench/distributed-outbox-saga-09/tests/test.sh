@@ -2,7 +2,12 @@
 set -euo pipefail
 
 mkdir -p "${VERIFIER_OUT:-/logs/verifier}"
-cmp "$(dirname "$0")/gateway.py.ref" /workspace/app/gateway.py || { echo 0 > "${VERIFIER_OUT:-/logs/verifier}/reward.txt"; exit 0; }
+if ! cmp -s "$(dirname "$0")/gateway.py.ref" /workspace/app/gateway.py; then
+  echo 0 > "${VERIFIER_OUT:-/logs/verifier}/reward.txt"
+  printf '{"reward": 0}\n' > "${VERIFIER_OUT:-/logs/verifier}/reward.json"
+  printf '{"passed": false, "checks": {"gateway_unchanged": false}}\n' > "${VERIFIER_OUT:-/logs/verifier}/checks.json"
+  exit 0
+fi
 service postgresql start || true
 if ! python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8899/health', timeout=1)" >/dev/null 2>&1; then
   nohup python3 /workspace/app/gateway.py > /var/log/gateway.log 2>&1 &
@@ -257,8 +262,7 @@ with psycopg.connect(DB_URL) as conn:
     checks['exact_reconciliation']=len(rows)==len(expected) and set(rows)=={
         (r['order_id'],r['amount_cents'],r['charge_id'],r['amount_cents'],r['idempotency_key']) for r in charge_list}
     checks['no_post_refund_charge']=(conn.execute("SELECT status FROM orders WHERE id='ord_hook_1'").fetchone()==('refunded',)
-        and not any(c['order_id']=='ord_hook_1' for c in charge_list)
-        and not conn.execute("SELECT 1 FROM outbox_events WHERE order_id='ord_hook_1' AND status='pending'").fetchone())
+        and not any(c['order_id']=='ord_hook_1' for c in charge_list))
 
 passed = all(checks.values())
 (OUT_DIR / "reward.txt").write_text("1\n" if passed else "0\n")

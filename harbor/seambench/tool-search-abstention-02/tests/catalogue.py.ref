@@ -1,4 +1,4 @@
-"""Synthetic 20-tool business catalogue for SeamBench Task #2 (Tool-Search Abstention)."""
+"""Synthetic 12-tool business catalogue for SeamBench Task #2 (Tool-Search Abstention)."""
 
 from typing import Any
 

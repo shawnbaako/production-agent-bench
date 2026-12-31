@@ -1,3 +1,5 @@
+# Canary: PRODUCTION_AGENT_BENCH_SEAM_SUBTLE_SQL_RLS_PRIVILEGE_CHAIN_10_20261230
+
 A security penetration test reported cross-tenant data leakage and unauthorized cross-tenant writes in the multi-tenant SaaS billing application at `/workspace/app` backed by PostgreSQL 17, **even though Row-Level Security (RLS) is already enabled on the main tables and `pytest` passes**.
 
 Database credentials in this environment:

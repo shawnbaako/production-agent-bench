@@ -1,4 +1,4 @@
-"""Mocked unit tests using stale v1 JSON payloads — pass 100% despite live HTTP contract drift!"""
+"""Unit tests for the billing HTTP client."""
 
 import io
 import json
@@ -24,7 +24,6 @@ def test_capture_with_mocked_http():
     def _fake_urlopen(req, timeout=10):
         if isinstance(req, str):
             calls.append(("GET", req))
-            # Stale v1 mock fixture (does NOT match live server.py v2 schema!)
             return _FakeResp(json.dumps({"invoice_id": "inv_1", "status": "open", "amount_due_cents": 10000}).encode())
         calls.append(("POST", req.full_url))
         return _FakeResp(

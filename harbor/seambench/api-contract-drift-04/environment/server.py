@@ -1,4 +1,4 @@
-"""Live v2 Billing HTTP Server (contains idempotency & over-capture bugs)."""
+"""Live v2 Billing HTTP Server."""
 
 import json
 import os
@@ -51,7 +51,6 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 return self._send(400, {"error": "invalid_json"})
 
-            # BUGS: ignores idempotency_key, allows over-capture / negative capture, never returns 409!
             amount = body.get("capture_minor")
             idem = body.get("idempotency_key", "")
             if amount is None:

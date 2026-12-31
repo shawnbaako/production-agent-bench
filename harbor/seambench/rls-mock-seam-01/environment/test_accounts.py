@@ -1,4 +1,4 @@
-"""Existing mocked unit tests — passes 100% while hiding the live PostgreSQL RLS bug."""
+"""Unit tests for the multi-tenant accounts reader."""
 
 from accounts import list_accounts
 

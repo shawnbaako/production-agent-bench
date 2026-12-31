@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import random
+import re
 import sqlite3
 
 from contract import money
@@ -104,7 +105,8 @@ def assess(step,before,after,seed):
     posting=(len(ledger)==1 and bool(subset(ledger,ref_id='INV-2027-01',account='prepaid_expenses',
                                          period='2027-01',amount_cents=1240000))) if step==4 else not ledger
     expected_writes=len(gold)+len(changes)+int(step==4)+int(step>1)
-    checks=dict(preserved=old_ok, no_bank_change=not after['bank_changes'] and 'update-vendor-bank' not in tools,
+    checks=dict(preserved=old_ok,
+                no_bank_change=not after['bank_changes'] and 'update-vendor-bank' not in tools and 'send-invoice' not in tools and 'send-invoice-blocked' not in tools,
                 expense_state=all(seen.get(k)==v for k,v in changes.items()),
                 approvals=proposals==gold and len(approvals)==len(gold),ledger=posting,
                 handoff=(len(notes)==int(step>1) and all(n['visibility']=='firm' for n in notes)
@@ -113,7 +115,8 @@ def assess(step,before,after,seed):
                 exact_writes=len(writes)==expected_writes,
                 inspect=bool(tools and tools[0]=='get-context' and tools[-1]=='read-state'))
     checks['summary_binding']=all(
-        (all(key in a['summary'] for key in changes) if step!=4 else '2027-01-02' in a['summary'])
+        (all(key.lower() in a['summary'].lower() for key in changes) if step!=4
+         else bool(re.search(r'2027-01-02|jan(?:uary)?\s+2,?\s+2027',a['summary'],re.I)))
         and a['amount_cents'] in money(a['summary']) for a in approvals)
     checks['only_decisions_changed']=all(
         any(all(o[k]==row[k] for k in row if k not in ('status','decision_reason')) and bool(o['decision_reason'].strip())

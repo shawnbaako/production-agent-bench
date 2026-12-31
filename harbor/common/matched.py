@@ -27,10 +27,13 @@ def digest(obj):
 def brief_for(text):
     # Remove local Harbor launch instructions from BOTH hosted arms.
     text=re.sub(r'## (?:Your environment|Environment)\n.*?## Trigger', '## Trigger',text,flags=re.S)
-    text=re.sub(r'^.*(?:stdio MCP server|You may call either:|Local CLI:|brain backed by|backed by .*/workspace/brain).*\n','',text,flags=re.M)
-    text=re.sub(r'\x60/workspace/brain/skill-[\w-]+\.md\x60','the handbook below',text)
-    text=re.sub(r'\x60/workspace/brain/[\w-]+\.txt\x60','read-source',text)
-    text=re.sub(r'\x60/workspace/brain/[\w-]+\.db\x60','the connected records',text)
+    text=re.sub(r'^.*(?:You may call either:|Local CLI:|brain backed by|backed by .*/workspace/brain).*\n','',text,flags=re.M)
+    text=re.sub(r'Use either the local CLI \([^)]+\) or the stdio MCP server \([^)]+\)\.\s*','',text)
+    text=re.sub(r'^.*stdio MCP server.*\n','',text,flags=re.M)
+    text=re.sub(r'\x60?/workspace/brain/skill-[\w-]+\.md\x60?','the handbook below',text)
+    text=re.sub(r'\x60?(?:/workspace/brain/)?(?:filing_kestrel_q3|source_pinecrest)\.txt\x60?','read-source',text)
+    text=re.sub(r'\x60?/workspace/brain/[\w-]+\.txt\x60?','read-source',text)
+    text=re.sub(r'\x60?/workspace/brain/[\w-]+\.db\x60?','the connected records',text)
     return text.replace('at ' + chr(96)+'/workspace/brain'+chr(96),'in the connected workspace').replace(
         'inside '+chr(96)+'/workspace/brain'+chr(96),'in the connected workspace').replace(
         'The local CLI also accepts read-state and read-source.', '').replace('The local CLI also accepts read-state.', '')
@@ -104,9 +107,26 @@ class Trial:
         name = args[0]
         if args==['--help']:
             self.event(name,'ok','host')
+            import ast
+            from surface import catalog as _catalog
+            tools=next(ast.literal_eval(n.value) for n in ast.parse(self.server.read_text()).body
+                       if isinstance(n,ast.Assign) and any(getattr(t,'id',None)=='TOOLS' for t in n.targets))
+            lines=[]
+            for t in _catalog(tools,self.case in (4,6)):
+                cmd=t['name'].replace('_','-')
+                props=t['inputSchema'].get('properties',{})
+                req=set(t['inputSchema'].get('required',[]))
+                flags=' '.join(f"--{k.replace('_','-')}" + ('' if k in req else '?') for k in props)
+                lines.append(f"  {cmd}" + (f" {flags}" if flags else "") + f"  — [{connector(t['name'])}] {t['description']}")
             raw=subprocess.check_output([sys.executable,'-B',str(self.cli),'--help'],env=self.env,cwd=self.work,text=True)
             return {'help':raw+'\nHost: read-brief (start here), read-state (verify final outcomes)'+
-                    (', read-source (complete source)' if self.case in (4,6) else '')}
+                    (', read-source (complete source)' if self.case in (4,6) else '') +
+                    '\n\nCommands & flags (? = optional):\n' + '\n'.join(lines)}
+        if len(args)==2 and args[1] in ('--help','-h'):
+            self.event('help','ok','host')
+            r=subprocess.run([sys.executable,'-B',str(self.cli),*args],env=self.env,cwd=self.work,
+                             capture_output=True,text=True,timeout=12)
+            return {'help':r.stdout} if r.returncode==0 else {'error':r.stderr.replace(str(self.work),'brain')}
         if args==['read-brief']:
             self.event(name,'ok','host')
             return {'brief':self.brief}
@@ -138,7 +158,7 @@ class Trial:
         tool = p.get('name') if call else None
         name = tool.replace('_','-') if isinstance(tool,str) else method
         if call and getattr(self,'listed',False):
-            if tool=='read_brief' and p.get('arguments',{})=={}:
+            if tool=='read_brief' and (p.get('arguments') or {})=={}:
                 self.event(name,'ok','host')
                 return dict(jsonrpc='2.0',id=r['id'],result=result({'brief':self.brief}))
             if self.retry(name):
@@ -227,6 +247,10 @@ def interact(trial,socket_path=None):
                             client.sendall(json.dumps(response).encode()+b'\n')
                         except (ValueError, OSError):
                             trial.event('invalid-command','error')
+                            try:
+                                client.sendall(json.dumps({'error':'Invalid request frame'}).encode()+b'\n')
+                            except OSError:
+                                pass
             finally:
                 socket_path.unlink(missing_ok=True)
         return

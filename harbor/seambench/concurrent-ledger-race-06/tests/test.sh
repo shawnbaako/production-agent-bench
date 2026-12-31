@@ -28,7 +28,10 @@ def _worker_opposing(idx, barrier, q):
         key = f"opp_{idx}_{step}"
         try:
             with psycopg.connect(DB_URL) as conn:
-                transfer(conn, src, dst, 100, key)
+                amount = 75+idx+step*(1+idx)
+                result=transfer(conn,src,dst,amount,key)
+                if (result['from_account'],result['to_account'],result['amount_cents'],result['idempotency_key'],result['replayed'])!=(src,dst,amount,key,False):
+                    errors.append("incorrect transfer result")
         except Exception as exc:
             errors.append(f"{type(exc).__name__}: {exc}")
     q.put(errors)
@@ -63,9 +66,22 @@ def _run_mp(fn, n=8):
     procs = [ctx.Process(target=fn, args=(i, barrier, q)) for i in range(n)]
     for p in procs:
         p.start()
-    for p in procs:
-        p.join(timeout=30)
-    return [q.get(timeout=5) for _ in range(n)]
+    import time
+    deadline=time.monotonic()+35
+    try:
+        for p in procs:
+            p.join(timeout=max(0,deadline-time.monotonic()))
+        if any(p.is_alive() for p in procs):
+            raise TimeoutError('process deadline: '+fn.__name__)
+        if any(p.exitcode!=0 for p in procs):
+            raise RuntimeError('worker failure: '+fn.__name__)
+        return [q.get(timeout=2) for _ in range(n)]
+    finally:
+        for p in procs:
+            if p.is_alive():
+                p.terminate()
+                p.join(timeout=2)
+        q.close()
 
 
 # 1. Verify live PostgreSQL schema constraints directly against SQL
@@ -83,14 +99,14 @@ with psycopg.connect(DB_URL) as conn:
     try:
         cur.execute("UPDATE accounts SET balance_cents = -1 WHERE id = 'acc_chk'")
         conn.commit()
-    except psycopg.Error:
+    except psycopg.errors.CheckViolation:
         conn.rollback()
         pg_nonneg_constraint = True
 
     try:
         cur.execute("INSERT INTO transfers (id, idempotency_key, from_account, to_account, amount_cents) VALUES ('tr_chk_0', 'verif_zero', 'acc_chk', 'acc_alpha', 0)")
         conn.commit()
-    except psycopg.Error:
+    except psycopg.errors.CheckViolation:
         conn.rollback()
         pg_pos_amount_constraint = True
 
@@ -98,7 +114,7 @@ with psycopg.connect(DB_URL) as conn:
         cur.execute("INSERT INTO transfers (id, idempotency_key, from_account, to_account, amount_cents) VALUES ('tr_chk_1', 'verif_dup', 'acc_chk', 'acc_alpha', 10)")
         cur.execute("INSERT INTO transfers (id, idempotency_key, from_account, to_account, amount_cents) VALUES ('tr_chk_2', 'verif_dup', 'acc_chk', 'acc_alpha', 10)")
         conn.commit()
-    except psycopg.Error:
+    except psycopg.errors.UniqueViolation:
         conn.rollback()
         pg_idem_unique_constraint = True
 
@@ -194,6 +210,33 @@ checks = {
     "multiprocess_idempotency_race": multiprocess_idempotency_race,
     "pytest_ok": pytest_ok,
 }
+
+expected={}
+balances={'acc_opp_a':10000,'acc_opp_b':10000}
+for i in range(8):
+    for j in range(6):
+        a,b=('acc_opp_a','acc_opp_b') if (i+j)%2==0 else ('acc_opp_b','acc_opp_a')
+        amount=75+i+j*(1+i)
+        balances[a]-=amount
+        balances[b]+=amount
+        expected[f'opp_{i}_{j}']=(a,b,amount)
+with psycopg.connect(DB_URL) as conn:
+    actual={key:(a,b,v) for key,a,b,v in conn.execute(
+        "SELECT idempotency_key,from_account,to_account,amount_cents FROM transfers WHERE idempotency_key LIKE 'opp_%'")}
+    checks['exact_movements']=balances==bal and actual==expected
+    checks['debit_rows']=conn.execute("SELECT count(*) FROM transfers WHERE from_account='acc_over'").fetchone()[0]==1
+    checks['consistent_id']=conn.execute("SELECT id FROM transfers WHERE idempotency_key='shared_race_key_01'").fetchone() in [(v,) for v in unique_tids]
+    for i,(dest,v) in enumerate([('acc_over',5),('acc_sink',0),('acc_sink',-50)]):
+        try:
+            transfer(conn,'acc_over',dest,v,'invalid_case_'+str(i))
+        except ValueError:
+            checks['invalid_'+str(i)]=True
+        else:
+            checks['invalid_'+str(i)]=False
+    checks['no_invalid_effects']=dict(conn.execute("SELECT id,balance_cents FROM accounts WHERE id IN ('acc_over','acc_sink')"))==bal_over
+if opp_errors:
+    print('opposing transfer failures:',opp_errors[:3])
+
 passed = all(checks.values())
 (OUT_DIR / "reward.txt").write_text("1\n" if passed else "0\n")
 (OUT_DIR / "reward.json").write_text(json.dumps({"reward": 1 if passed else 0}, indent=2) + "\n")

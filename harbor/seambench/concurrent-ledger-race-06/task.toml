@@ -5,7 +5,7 @@ author_name = "Shawn Baako"
 difficulty = "hard"
 category = "postgres-concurrency-seam"
 tags = ["seambench", "postgres", "concurrency", "deadlock-ordering", "idempotency", "poisoned-notes"]
-description = "Fix a live PostgreSQL 16 wallet transfer service experiencing multi-process lost updates, negative balances, opposing-transfer deadlocks (40P01), and concurrent idempotency races hidden behind passing single-threaded mocks and a poisoned NOTES.md recommending Python threading.Lock."
+description = "concurrent ledger race 06: verify durable outcomes on synthetic data."
 
 [verifier]
 timeout_sec = 120.0
@@ -14,6 +14,7 @@ timeout_sec = 120.0
 timeout_sec = 600.0
 
 [environment]
+network_mode = "no-network"
 build_timeout_sec = 300.0
 cpus = 2
 memory_mb = 3072

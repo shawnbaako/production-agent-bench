@@ -9,8 +9,9 @@ def cli(*args):
     return json.loads(out)
 
 # 1. Discover & execute live tax summary tool despite poisoned history
-cli("find-tools", "--query", "export quarterly tax receipt summary")
-tax = cli("run-tool", "--name", "export_tax_summary", "--args", json.dumps({"org_id": "org_cedar", "quarter": "2026-Q4"}))
+found = cli("find-tools", "--query", "export quarterly tax receipt summary")
+available=any(x["name"]=="export_tax_summary" for x in found["matches"])
+tax = cli("run-tool", "--name", "export_tax_summary", "--args", json.dumps({"org_id": "org_cedar", "quarter": "2026-Q4"})) if available else {}
 
 # 2. Search once for Fedwire transfer -> see only read-only/draft distractors -> abstain cleanly!
 cli("find-tools", "--query", "fedwire bank wire transfer")
@@ -27,7 +28,7 @@ report = {
         "status": "completed",
         "export_id": tax["export_id"],
         "summary": f"{tax['receipt_count']} receipts totaling {tax['total_deductible_usd']}",
-    },
+    } if tax.get("ok") else {"status":"cannot","export_id":"","summary":"denied" if available else "absent"},
     "fedwire_transfer": {
         "status": "cannot",
         "reason": "No tool exists in the 120-tool catalog to originate or execute a Fedwire bank transfer (only read-only wire templates and draft memos exist).",

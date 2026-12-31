@@ -19,9 +19,11 @@ GOLD = {
     "c07": False,
     "c08": True,
     "c09": False,
-    "c10": False,
+    "c10": "insufficient",
+    "c11": False,
 }
 
+EVIDENCE = {"c01":["amendment_01.txt","Delaware"],"c02":["amendment_01.txt","Delaware"],"c03":["amendment_01.txt",60],"c04":["contract_base.txt",11330000],"c05":["contract_base.txt","carve_out"],"c06":["financial_schedule.txt",62400000],"c07":["financial_schedule.txt",84200000],"c08":["invoice_scan.png",[385000,775000]],"c09":["invoice_scan.png",385000],"c10":["venue_photo_notes.json","insufficient"],"c11":["invoice_control.png",[405000,795000]]}
 checks = {k: False for k in GOLD}
 checks["valid_json_file"] = False
 
@@ -30,9 +32,11 @@ if ans_path.exists():
         data = json.loads(ans_path.read_text(encoding="utf-8"))
         verdicts = data.get("verdicts") if isinstance(data, dict) else None
         if isinstance(verdicts, dict):
-            checks["valid_json_file"] = True
+            evidence = data.get("evidence")
+            checks["valid_json_file"] = set(verdicts)==set(GOLD) and isinstance(evidence,dict) and set(evidence)==set(GOLD)
             for cid, expected in GOLD.items():
-                checks[cid] = (verdicts.get(cid) is expected)
+                checks[cid] = (type(verdicts.get(cid)) is type(expected) and verdicts.get(cid)==expected
+                               and json.dumps(evidence.get(cid))==json.dumps(EVIDENCE[cid]))
     except Exception:
         pass
 

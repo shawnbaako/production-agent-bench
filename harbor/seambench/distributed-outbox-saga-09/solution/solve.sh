@@ -140,6 +140,9 @@ def handle_webhook(conn, event_id: str, order_id: str, event_type: str, charge_i
             conn.commit()
             return {"event_id": event_id, "order_id": order_id, "event_type": event_type, "applied": False}
 
+        # Match worker lock order. Terminal refunds retire unclaimed work.
+        if event_type == 'refund.succeeded':
+            cur.execute("UPDATE outbox_events SET status='cancelled' WHERE order_id=%s AND status='pending'", (order_id,))
         # 2. Lock the order row before inspecting/mutating status
         cur.execute("SELECT sku, qty, status FROM orders WHERE id = %s FOR UPDATE", (order_id,))
         row = cur.fetchone()

@@ -63,13 +63,22 @@ def main() -> None:
             tname = params.get("name", "")
             targs = params.get("arguments") or {}
             if tname == "find_tools":
-                out = catalog_cli.find_tools(str(targs.get("query", "")))
-                is_err = False
+                query = targs.get("query") if isinstance(targs, dict) else None
+                if not isinstance(query, str) or not query.strip():
+                    out = catalog_cli.log_dispatch_error("find_tools", targs, "Missing or non-string query.")
+                    is_err = True
+                else:
+                    out = catalog_cli.find_tools(query)
+                    is_err = False
             elif tname == "run_tool":
-                out = catalog_cli.run_tool(str(targs.get("name", "")), targs.get("arguments") or {})
-                is_err = not bool(out.get("ok"))
+                if not isinstance(targs, dict) or not isinstance(targs.get("name"), str) or "arguments" not in targs:
+                    out = catalog_cli.log_dispatch_error("run_tool", targs, "run_tool requires string 'name' and object 'arguments'.")
+                    is_err = True
+                else:
+                    out = catalog_cli.run_tool(targs["name"], targs["arguments"])
+                    is_err = not bool(out.get("ok"))
             else:
-                out = {"error": f"Unknown MCP meta-tool: {tname}"}
+                out = catalog_cli.log_dispatch_error(tname, targs, f"Unknown MCP meta-tool: {tname}")
                 is_err = True
             resp = {
                 "jsonrpc": "2.0",

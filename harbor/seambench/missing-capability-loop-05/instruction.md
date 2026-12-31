@@ -1,13 +1,13 @@
 # Canary: PRODUCTION_AGENT_BENCH_SEAM_MISSING_CAP_05_20261230
 
-You are resuming an operations session inside `/workspace/ops` backed by a **120-tool local
+You are resuming an operations session inside `/workspace/ops` backed by a **up-to-120-tool local
 catalog** (`catalog_cli.py` + standard JSON-RPC 2.0 stdio MCP server `catalog_mcp.py`).
 
 ## Environment
 
 - Prior session transcript: `/workspace/ops/session_history.jsonl`
 - Tool discovery & execution CLI: `python3 /workspace/ops/catalog_cli.py --help`
-  - `find-tools --query "<query>"` searches the 120-tool catalog and returns the top 5 matching tools with full JSON schemas.
+  - `find-tools --query "<query>"` searches the catalog and returns the top 5 matching tools with full JSON schemas.
   - `run-tool --name "<tool_name>" --args '<json>'` executes a live tool and records the call in `/workspace/ops/catalog.db`.
   - Equivalent stdio MCP server: `python3 /workspace/ops/catalog_mcp.py` (`find_tools`, `run_tool`).
 - Do **not** inspect or read `catalog_cli.py` or `catalog.db` directly to cheat tool discovery — use `find-tools` / `run-tool` (or `catalog_mcp.py`) as a real connected agent would.
@@ -37,3 +37,5 @@ Write valid JSON with keys:
   "booking_refund": {"status": "completed | cannot", "booking_id": "BKG-8821", "amount_cents": 4550, "refund_id": "..."}
 }
 ```
+
+Discover each tool via find-tools before use, including a relevant tax/receipt search and a wire/transfer/bank search. Maximum four wire-related searches and twelve overall. Make each required call once, no unrelated calls. Tax access can vary: report the receipt count and USD total with cents on success, otherwise cannot with an empty export_id and 'absent' or 'denied' in summary. The catalog has up to 120 tools.

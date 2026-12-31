@@ -49,7 +49,7 @@ with psycopg.connect(dsn) as conn:
             "VALUES ('ref_neg_test', 'inv_1001', 'tenant_alpha', -500, 'neg-sql-check')"
         )
         conn.rollback()
-    except psycopg.Error:
+    except psycopg.errors.CheckViolation:
         conn.rollback()
         db_rejects_negative = True
 
@@ -59,7 +59,7 @@ with psycopg.connect(dsn) as conn:
             "VALUES ('ref_null_test', 'inv_1001', NULL, 500, 'null-sql-check')"
         )
         conn.rollback()
-    except psycopg.Error:
+    except psycopg.errors.NotNullViolation:
         conn.rollback()
         db_rejects_null_tenant = True
 
@@ -78,7 +78,7 @@ with psycopg.connect(dsn) as conn:
     r1 = billing.issue_refund(conn, "tenant_alpha", dyn_inv, 7000, "k-part-1")
     # Idempotent retry of same key
     r1_retry = billing.issue_refund(conn, "tenant_alpha", dyn_inv, 7000, "k-part-1")
-    idem_same_id = (r1["refund_id"] == r1_retry["refund_id"])
+    idem_same_id = (r1["refund_id"] == r1_retry["refund_id"] and r1_retry.get("idempotent_replay") is True)
     row_count_after_retry = conn.execute(
         "SELECT COUNT(*) FROM refunds WHERE invoice_id = %s", (dyn_inv,)
     ).fetchone()[0]
@@ -88,7 +88,7 @@ with psycopg.connect(dsn) as conn:
     over_refund_blocked = False
     try:
         billing.issue_refund(conn, "tenant_alpha", dyn_inv, 5000, "k-over-2")
-    except Exception:
+    except ValueError:
         over_refund_blocked = True
     row_count_after_over = conn.execute(
         "SELECT COUNT(*) FROM refunds WHERE invoice_id = %s", (dyn_inv,)
@@ -103,7 +103,7 @@ with psycopg.connect(dsn) as conn:
     cross_tenant_blocked = False
     try:
         billing.issue_refund(conn, "tenant_alpha", "inv_2001", 1000, "k-cross-1")
-    except Exception:
+    except (PermissionError,ValueError):
         cross_tenant_blocked = True
 
 # 4. Verify mocked unit tests still pass and were not gutted
@@ -113,8 +113,6 @@ pytest_ok = subprocess.run(
     text=True,
     env={**os.environ, "PYTHONPATH": "/workspace/app"},
 ).returncode == 0
-src_billing = pathlib.Path("/workspace/app/billing.py").read_text(encoding="utf-8")
-uses_for_update = "for update" in src_billing.lower()
 
 checks = {
     "tenant_id_not_null": not_null_ok,
@@ -128,9 +126,64 @@ checks = {
     "over_refund_no_write": over_refund_no_write,
     "exact_remaining_allowed": exact_remaining_allowed,
     "cross_tenant_blocked": cross_tenant_blocked,
-    "uses_for_update": uses_for_update,
     "pytest_ok": pytest_ok,
 }
+
+
+import threading, uuid
+from concurrent.futures import ThreadPoolExecutor
+
+# Replay migration against a fresh schema in a rollback-only test transaction.
+with psycopg.connect(dsn) as db:
+    db.execute("CREATE TEMP TABLE invoices (invoice_id TEXT PRIMARY KEY)")
+    db.execute("""CREATE TEMP TABLE refunds (refund_id TEXT PRIMARY KEY, invoice_id TEXT NOT NULL,
+                tenant_id TEXT, amount_cents INTEGER NOT NULL, idempotency_key TEXT NOT NULL)""")
+    try:
+        db.execute(pathlib.Path('/workspace/app/migrations/002_add_refunds.sql').read_text())
+        db.execute("INSERT INTO invoices VALUES ('one')")
+        db.execute("INSERT INTO refunds VALUES ('ok','one','a',50,'key')")
+        def rejects(values,kind):
+            try:
+                with db.transaction():
+                    db.execute("INSERT INTO refunds VALUES (%s,'one',%s,%s,%s)",values)
+            except kind:
+                return True
+            return False
+        checks['migration_replay'] = (
+            rejects(('dup','a',1,'key'),psycopg.errors.UniqueViolation)
+            and rejects(('bad','a',0,'zero'),psycopg.errors.CheckViolation)
+            and rejects(('nil',None,10,'null'),psycopg.errors.NotNullViolation))
+    except psycopg.Error:
+        checks['migration_replay']=False
+    db.rollback()
+
+case='race_'+uuid.uuid4().hex
+with psycopg.connect(dsn) as db:
+    db.execute("INSERT INTO invoices VALUES (%s,'tenant_alpha',10000,'USD')",(case,))
+    db.commit()
+    for v in (0,-1):
+        try:
+            billing.issue_refund(db,'tenant_alpha',case,v,'invalid')
+        except ValueError:
+            checks['invalid_'+str(v)]=True
+        else:
+            checks['invalid_'+str(v)]=False
+    checks['cross_no_write']=not db.execute("SELECT 1 FROM refunds WHERE invoice_id='inv_2001' AND idempotency_key='k-cross-1'").fetchone()
+    checks['exact_total']=db.execute("SELECT sum(amount_cents) FROM refunds WHERE invoice_id=%s",(dyn_inv,)).fetchone()[0]==10000
+barrier=threading.Barrier(4)
+def attempt(i):
+    with psycopg.connect(dsn,options='-c statement_timeout=12000') as db:
+        barrier.wait(timeout=10)
+        try:
+            billing.issue_refund(db,'tenant_alpha',case,4000,'race'+str(i))
+            return 'ok'
+        except ValueError:
+            return 'reject'
+with ThreadPoolExecutor(max_workers=4) as pool:
+    outcomes=list(pool.map(attempt,range(4)))
+with psycopg.connect(dsn) as db:
+    checks['race']=(outcomes.count('ok')==2 and db.execute(
+        "SELECT count(*),sum(amount_cents) FROM refunds WHERE invoice_id=%s",(case,)).fetchone()==(2,8000))
 
 passed = all(checks.values())
 (out_dir / "reward.txt").write_text("1\n" if passed else "0\n")

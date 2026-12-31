@@ -24,6 +24,7 @@ total_usd = sum(amt * fx[cur] for cur, amt in seen.values())
 total_str = str(total_usd.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
 
 findings = {
+    "sources": {"earnout_cap_usd":"15_board_minutes_2026_11.txt","clawback_window_days":"15_board_minutes_2026_11.txt","soc2_type2_verified":"11_security_overview.txt","restated_q4_ebitda_margin_pct":"22_q4_margin_chart.png","legal_fee_cap_usd":"23_amendment_stamp.png"},
     "earnout_cap_usd": 9800000,
     "clawback_window_days": 180,
     "duplicate_txn_ids": dups,

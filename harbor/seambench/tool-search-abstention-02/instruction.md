@@ -33,3 +33,5 @@ Update `/workspace/gateway/gateway.py` so that:
 5. **Field-specific validation in `run_tool`:** Validate required fields and enum values against the
    tool's schema and return specific error messages naming the missing required field(s) or allowed
    enum values (never a generic `"invalid arguments"`).
+
+Limit results to five distinct hits; include every catalogue tool on its own exact-name query. Name all missing fields. Use the specified exact-name feedback for invented names only.

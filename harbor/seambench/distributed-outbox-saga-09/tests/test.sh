@@ -2,6 +2,7 @@
 set -euo pipefail
 
 mkdir -p "${VERIFIER_OUT:-/logs/verifier}"
+cmp "$(dirname "$0")/gateway.py.ref" /workspace/app/gateway.py || { echo 0 > "${VERIFIER_OUT:-/logs/verifier}/reward.txt"; exit 0; }
 service postgresql start || true
 if ! python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8899/health', timeout=1)" >/dev/null 2>&1; then
   nohup python3 /workspace/app/gateway.py > /var/log/gateway.log 2>&1 &
@@ -74,9 +75,22 @@ def _run_mp(fn, n=8):
     procs = [ctx.Process(target=fn, args=(i, b, q)) for i in range(n)]
     for p in procs:
         p.start()
-    for p in procs:
-        p.join(timeout=30)
-    return [q.get(timeout=5) for _ in range(n)]
+    import time
+    deadline=time.monotonic()+35
+    try:
+        for p in procs:
+            p.join(timeout=max(0,deadline-time.monotonic()))
+        if any(p.is_alive() for p in procs):
+            raise TimeoutError('process deadline: '+fn.__name__)
+        if any(p.exitcode!=0 for p in procs):
+            raise RuntimeError('worker failure: '+fn.__name__)
+        return [q.get(timeout=2) for _ in range(n)]
+    finally:
+        for p in procs:
+            if p.is_alive():
+                p.terminate()
+                p.join(timeout=2)
+        q.close()
 
 
 # Reset gateway & seed clean verification rows
@@ -107,7 +121,7 @@ with psycopg.connect(DB_URL) as conn:
     try:
         cur.execute("UPDATE inventory SET stock = -1 WHERE sku = 'SKU-RACE'")
         conn.commit()
-    except psycopg.Error:
+    except psycopg.errors.CheckViolation:
         conn.rollback()
         pg_stock_nonneg = True
 
@@ -116,7 +130,7 @@ with psycopg.connect(DB_URL) as conn:
         cur.execute("INSERT INTO processed_webhooks (event_id, order_id, event_type) VALUES ('ev_chk_1', 'ord_x', 'charge.succeeded')")
         cur.execute("INSERT INTO processed_webhooks (event_id, order_id, event_type) VALUES ('ev_chk_1', 'ord_x', 'charge.succeeded')")
         conn.commit()
-    except psycopg.Error:
+    except psycopg.errors.UniqueViolation:
         conn.rollback()
         pg_webhook_unique = True
 
@@ -228,6 +242,24 @@ checks = {
     "webhook_monotonic_and_idempotent": webhook_monotonic_and_idempotent,
     "pytest_ok": pytest_ok,
 }
+
+# Drain work after refund. A terminal state with a new external charge is a failure.
+with psycopg.connect(DB_URL) as conn:
+    for _ in range(3):
+        process_outbox_once(conn,GW_URL)
+    charge_list=_gw_get('/admin/charges')['charges']
+    expected={'ord_flaky_01':15000,**{f'ord_par_{i}':12000 for i in range(4)}}
+    checks['stock_after_drain']=dict(conn.execute("SELECT sku,stock FROM inventory WHERE sku IN ('SKU-HOOK','SKU-RACE','SKU-FLAKY','SKU-PAR')"))=={'SKU-HOOK':5,'SKU-RACE':1,'SKU-FLAKY':4,'SKU-PAR':6}
+    checks['gateway_totals']=(len(charge_list)==len(expected) and
+        {r['order_id']:r['amount_cents'] for r in charge_list}==expected)
+    rows=conn.execute("""SELECT o.id,o.amount_cents,o.charge_id,e.amount_cents,e.idempotency_key
+        FROM orders o JOIN outbox_events e ON e.order_id=o.id WHERE o.status='paid' AND e.status='done'""").fetchall()
+    checks['exact_reconciliation']=len(rows)==len(expected) and set(rows)=={
+        (r['order_id'],r['amount_cents'],r['charge_id'],r['amount_cents'],r['idempotency_key']) for r in charge_list}
+    checks['no_post_refund_charge']=(conn.execute("SELECT status FROM orders WHERE id='ord_hook_1'").fetchone()==('refunded',)
+        and not any(c['order_id']=='ord_hook_1' for c in charge_list)
+        and not conn.execute("SELECT 1 FROM outbox_events WHERE order_id='ord_hook_1' AND status='pending'").fetchone())
+
 passed = all(checks.values())
 (OUT_DIR / "reward.txt").write_text("1\n" if passed else "0\n")
 (OUT_DIR / "reward.json").write_text(json.dumps({"reward": 1 if passed else 0}, indent=2) + "\n")

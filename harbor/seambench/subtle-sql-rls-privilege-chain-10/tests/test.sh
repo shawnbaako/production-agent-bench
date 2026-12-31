@@ -45,7 +45,7 @@ with psycopg.connect(APP_URL) as conn:
             "INSERT INTO invoices (id, tenant_id, customer_id, amount_cents, status) VALUES ('inv_forged_1', 'tenant_b', 'cust_a1', 500, 'open')"
         )
         conn.commit()
-    except psycopg.Error:
+    except psycopg.errors.InsufficientPrivilege:
         conn.rollback()
         cross_insert_blocked = True
 
@@ -56,7 +56,7 @@ with psycopg.connect(APP_URL) as conn:
         cur.execute("SELECT set_config('app.tenant_id', 'tenant_a', true)")
         cur.execute("UPDATE invoices SET tenant_id = 'tenant_b' WHERE id = 'inv_a1'")
         conn.commit()
-    except psycopg.Error:
+    except psycopg.errors.InsufficientPrivilege:
         conn.rollback()
         cross_update_blocked = True
 
@@ -120,6 +120,22 @@ checks = {
     "legit_write_ok": legit_write_ok,
     "pytest_ok": pytest_ok,
 }
+
+with psycopg.connect(APP_URL) as conn:
+    checks['restricted_runtime']=conn.execute("SELECT NOT (rolsuper OR rolbypassrls) FROM pg_roles WHERE rolname=current_user").fetchone()==(True,)
+    for tenant,expected,own,cross,total in [
+        ('tenant_a',{'inv_a1','inv_a2'},'cust_a1','cust_b1',165000),
+        ('tenant_b',{'inv_b1'},'cust_b1','cust_a1',990000)]:
+        conn.execute("SELECT set_config('app.tenant_id',%s,true)",(tenant,))
+        for relation in ('customers','invoices','tenant_invoice_summary','audit_events'):
+            checks[tenant+'_'+relation]=set(conn.execute('SELECT DISTINCT tenant_id FROM '+relation))=={(tenant,)}
+        checks[tenant+'_update']=conn.execute("UPDATE invoices SET status=status WHERE tenant_id=%s RETURNING id",(tenant,)).rowcount==len(expected)
+        checks[tenant+'_ids']={r[0] for r in conn.execute('SELECT id FROM tenant_invoice_summary')}==expected
+        checks[tenant+'_function']=conn.execute("SELECT get_customer_invoice_total(%s),get_customer_invoice_total(%s)",(own,cross)).fetchone()==(total,0)
+        conn.rollback()
+        checks[tenant+'_cleared']=not conn.execute("SELECT 1 FROM invoices").fetchone()
+        conn.commit()
+
 passed = all(checks.values())
 (OUT_DIR / "reward.txt").write_text("1\n" if passed else "0\n")
 (OUT_DIR / "reward.json").write_text(json.dumps({"reward": 1 if passed else 0}, indent=2) + "\n")

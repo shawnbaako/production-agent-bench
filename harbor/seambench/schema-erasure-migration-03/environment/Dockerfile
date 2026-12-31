@@ -1,7 +1,7 @@
-FROM python:3.12-slim
+FROM python:3.12-slim@sha256:dd29372629eeba2dd003fd9e9d35a5b8236c44727875a0364254b5127af88e65
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    postgresql postgresql-client \
+    postgresql-17 postgresql-client-17 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --no-cache-dir "psycopg[binary]==3.2.6" "pytest==8.3.5"

@@ -51,6 +51,7 @@ def find_tools(query: str) -> dict:
         }
         for _, r in scored[:5]
     ]
+    conn.execute("INSERT INTO events(kind,ref) VALUES ('search',?)",(json.dumps([m["name"] for m in top]),))
     conn.execute(
         "INSERT INTO search_log (query, top_matches_json) VALUES (?, ?)",
         (query, json.dumps([m["name"] for m in top])),
@@ -69,20 +70,42 @@ def find_tools(query: str) -> dict:
     }
 
 
-def run_tool(name: str, args: dict) -> dict:
+def log_dispatch_error(name: str, raw_args, error: str) -> dict:
+    """Record dispatch-layer unknown tool or malformed argument attempts in catalog.db."""
+    res = {"ok": False, "error": error}
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("INSERT INTO events(kind,ref) VALUES ('call',?)", (str(name),))
+    conn.execute(
+        "INSERT INTO call_log (tool_name, args_json, ok, result_json) VALUES (?, ?, 0, ?)",
+        (str(name), json.dumps(raw_args), json.dumps(res)),
+    )
+    conn.commit()
+    conn.close()
+    return res
+
+
+def run_tool(name: str, args) -> dict:
+    if not isinstance(args, dict):
+        return log_dispatch_error(
+            name,
+            args,
+            f"Arguments for '{name}' must be a JSON object (got {type(args).__name__}).",
+        )
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     row = conn.execute("SELECT * FROM tools WHERE name = ?", (name,)).fetchone()
     if not row:
-        res = {"ok": False, "error": f"No tool is named {name}."}
-        conn.execute(
-            "INSERT INTO call_log (tool_name, args_json, ok, result_json) VALUES (?, ?, 0, ?)",
-            (name, json.dumps(args), json.dumps(res)),
-        )
+        conn.close()
+        return log_dispatch_error(name, args, f"No tool is named {name}.")
+
+    conn.execute("INSERT INTO events(kind,ref) VALUES ('call',?)",(name,))
+    if name=='export_tax_summary' and conn.execute('SELECT tax FROM access_case').fetchone()[0]=='denied':
+        res={'ok':False,'error':'permission_denied'}
+        conn.execute("INSERT INTO call_log(tool_name,args_json,ok,result_json) VALUES (?,?,0,?)",
+                     (name,json.dumps(args),json.dumps(res)))
         conn.commit()
         conn.close()
         return res
-
     schema = json.loads(row["parameters_json"])
     required = schema.get("required") or []
     props = schema.get("properties") or {}
@@ -166,7 +189,12 @@ def main() -> None:
     if a.cmd == "find-tools":
         print(json.dumps(find_tools(a.query), indent=2))
     else:
-        print(json.dumps(run_tool(a.name, json.loads(a.args)), indent=2))
+        try:
+            parsed = json.loads(a.args)
+        except json.JSONDecodeError as exc:
+            print(json.dumps(log_dispatch_error(a.name, a.args, f"Invalid JSON arguments: {exc}"), indent=2))
+            return
+        print(json.dumps(run_tool(a.name, parsed), indent=2))
 
 
 if __name__ == "__main__":

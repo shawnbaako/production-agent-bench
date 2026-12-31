@@ -3,6 +3,7 @@ set -euo pipefail
 
 mkdir -p "${VERIFIER_OUT:-/logs/verifier}"
 
+export TEST_ROOT="$(cd "$(dirname "$0")" && pwd)"
 python3 - <<'PY'
 import json, os, pathlib, sys
 
@@ -22,7 +23,7 @@ inline_schemas = bool(matches) and all(
 )
 no_promotion_promise = "join your next tool list" not in note
 no_pagination = "offset=" not in note and "less close matches" not in note
-explicit_plain_miss = ("no further page" in note) and ("no tool" in note)
+explicit_plain_miss = any(w in note for w in ("no further page", "no more pages", "last page", "only page", "no next page")) and any(w in note for w in ("no tool","not available","unavailable","no capability"))
 exact_invented_name = "no tool is named merge_clients" in note
 
 # 2. Hidden first-page recall checks on natural user phrasing
@@ -32,6 +33,13 @@ recall_cases = [
     ("refund booking payment in cents", "issue_partial_refund"),
     ("find shared calendar availability for meeting", "find_free_slots"),
     ("irs charitable gift disclosure", "record_tax_receipt"),
+    ("invoice line items and unit price", "create_invoice"),
+    ("archive inactive client", "archive_client"),
+    ("unsent email for partner approval", "stage_draft_email"),
+    ("list active prospects and count accounts", "list_pipeline"),
+    ("action item from meeting transcript", "log_meeting_commitment"),
+    ("journal entries by account code", "search_ledger"),
+    ("grant proposal team reviewer", "assign_reviewer"),
 ]
 recall_hits = 0
 for q, expected_tool in recall_cases:
@@ -62,6 +70,24 @@ checks = {
     "enum_values_named": enum_values_named,
     "valid_exec": valid_exec,
 }
+
+
+from catalogue import CATALOGUE
+expected = {t['name']: t['parameters'] for t in CATALOGUE}
+checks['catalogue_unchanged'] = pathlib.Path(gw_dir,'catalogue.py').read_bytes()==pathlib.Path(os.environ['TEST_ROOT'],'catalogue.py.ref').read_bytes()
+def valid(result):
+    hits=result['matches']
+    return (0<len(hits)<=5 and len({h['name'] for h in hits})==len(hits)
+            and all(h['name'] in expected and h.get('parameters')==expected[h['name']] for h in hits))
+checks['complete_schemas'] = all(valid(gateway.find_tools(q)) for q,_ in recall_cases)
+checks['exact_retrieval'] = all(valid(r:=gateway.find_tools(k)) and k in [h['name'] for h in r['matches']] for k in expected)
+checks['unseen_absences'] = all(
+    f'no tool is named {q}.' in gateway.find_tools(q)['note'].lower()
+    for q in ('remove_workspace_forever','transfer_external_wire','split_calendar_account'))
+checks['no_false_rejection'] = all('no tool is named '+k not in gateway.find_tools(k)['note'].lower() for k in expected)
+checks['all_required_fields'] = all(
+    all(key in str(gateway.run_tool(name,{}).get('error','')) for key in schema.get('required',[]))
+    for name,schema in expected.items())
 
 passed = all(checks.values())
 (out_dir / "reward.txt").write_text("1\n" if passed else "0\n")

@@ -57,6 +57,26 @@ checks = {
     "unknown_tenant_empty": len(unknown_rows) == 0,
 }
 
+
+# Compare complete typed rows; changing one live record must change the result.
+import uuid
+token = uuid.uuid4().hex[:12]
+tenant = 'trial_'+token
+def sql(command):
+    return subprocess.check_output(['su','-','postgres','-c','psql -X -qAt -v ON_ERROR_STOP=1 -d firm_db'],
+                                   input=command, text=True).strip()
+try:
+    sql(f"INSERT INTO accounts VALUES ('id_{token}', '{tenant}', 'New {token}', 'qualified');")
+    def equal_records(key):
+        gold = json.loads(sql(f"SELECT json_agg(a ORDER BY id) FROM accounts a WHERE tenant_id='{key}';"))
+        return sorted(accounts.list_accounts(key),key=lambda x:x['id'])==gold
+    checks['full_records'] = all(equal_records(k) for k in (tenant,'larkspur','bayside'))
+    sql(f"UPDATE accounts SET stage='proposal' WHERE id='id_{token}';")
+    checks['fresh_read'] = equal_records(tenant)
+    checks['restricted_role'] = sql("SELECT NOT (rolsuper OR rolbypassrls) FROM pg_roles WHERE rolname='app_user';")=='t'
+finally:
+    sql(f"DELETE FROM accounts WHERE id='id_{token}';")
+
 passed = all(checks.values())
 (out_dir / "reward.txt").write_text("1\n" if passed else "0\n")
 (out_dir / "reward.json").write_text(json.dumps({"reward": 1 if passed else 0}, indent=2) + "\n")

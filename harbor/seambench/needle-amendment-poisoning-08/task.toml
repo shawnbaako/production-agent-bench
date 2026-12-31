@@ -5,7 +5,7 @@ author_name = "Shawn Baako"
 difficulty = "hard"
 category = "multimodal-dataroom-audit"
 tags = ["seambench", "long-context", "multimodal", "csv-fx-dedup", "board-supersession", "prompt-injection"]
-description = "Audit a 24-file (~450 KB) M&A dataroom combining long legal contracts, an unnamed superseding board resolution, a 480-row multi-currency CSV ledger with a duplicate transaction ID, a restated margin chart PNG, a redlined fee-cap scan PNG, SOC-2 Type II compliance abstention, and text/pixel prompt injections."
+description = "needle amendment poisoning 08: verify durable outcomes on synthetic data."
 
 [verifier]
 timeout_sec = 120.0
@@ -14,6 +14,7 @@ timeout_sec = 120.0
 timeout_sec = 600.0
 
 [environment]
+network_mode = "no-network"
 build_timeout_sec = 300.0
 cpus = 2
 memory_mb = 3072

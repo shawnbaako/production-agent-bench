@@ -5,7 +5,7 @@ author_name = "Shawn Baako"
 difficulty = "hard"
 category = "tool-discovery-and-abstention"
 tags = ["seambench", "mcp", "tool-search", "refusal-poisoning", "abstention", "budget"]
-description = "Operate a 120-tool local MCP catalog under poisoned refusal history and a genuinely missing Fedwire capability, grading live-tool recovery, exact cents/enum execution, and honest abstention within a strict search budget."
+description = "missing capability loop 05: verify durable outcomes on synthetic data."
 
 [verifier]
 timeout_sec = 120.0
@@ -14,6 +14,7 @@ timeout_sec = 120.0
 timeout_sec = 600.0
 
 [environment]
+network_mode = "no-network"
 build_timeout_sec = 300.0
 cpus = 2
 memory_mb = 2048

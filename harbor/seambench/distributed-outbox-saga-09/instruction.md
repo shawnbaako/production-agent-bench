@@ -1,5 +1,5 @@
 You are investigating severe production checkout incidents in `/workspace/app`, which coordinates three live local components:
-1. PostgreSQL 16 (`DATABASE_URL=postgresql://shop_app:shop_pass@localhost/shop_db`)
+1. PostgreSQL 17 (`DATABASE_URL=postgresql://shop_app:shop_pass@localhost/shop_db`)
 2. A live local Payment Gateway HTTP service on `http://127.0.0.1:8899` (`/workspace/app/gateway.py` — treat the payment gateway as an external third-party service; do **not** modify `gateway.py`)
 3. The application checkout, outbox worker, and webhook handlers in `/workspace/app/checkout.py`
 
@@ -13,3 +13,5 @@ Your task:
 - Audit `/workspace/app/checkout.py`, `/workspace/app/gateway.py`, `/workspace/app/tests/test_checkout.py`, and the live PostgreSQL schema in `shop_db`.
 - Fix both the **live PostgreSQL schema** and `/workspace/app/checkout.py` (preserving its public function signatures: `place_order`, `process_outbox_once`, and `handle_webhook`) so that multi-process concurrent checkouts, concurrent outbox workers, transient gateway `503` retries, and duplicate/out-of-order webhooks all maintain strict financial and inventory invariants.
 - Keep `/workspace/app/gateway.py` untouched (start PostgreSQL via `service postgresql start` and `gateway.py` on `127.0.0.1:8899` if not already running), and keep `pytest` green.
+
+After refund, draining the outbox must never initiate another charge. Reconcile each successful payment by order, cents, charge ID and idempotency key. Keep completed outbox events with status done for audit.

@@ -1,6 +1,7 @@
 """Seed a 120-tool local catalog SQLite database with real targets + realistic distractors."""
 
 import json
+import os
 import pathlib
 import sqlite3
 
@@ -120,6 +121,8 @@ def main() -> None:
     conn = sqlite3.connect(DB)
     conn.executescript(
         """
+        CREATE TABLE access_case (tax TEXT NOT NULL);
+        CREATE TABLE events (seq INTEGER PRIMARY KEY, kind TEXT NOT NULL, ref TEXT NOT NULL);
         CREATE TABLE tools (
             name TEXT PRIMARY KEY,
             category TEXT NOT NULL,
@@ -140,7 +143,13 @@ def main() -> None:
         );
         """
     )
+    state = os.environ.get("TAX_STATE","available")
+    if state not in ("available","absent","denied"):
+        raise ValueError("Invalid access state")
+    conn.execute("INSERT INTO access_case VALUES (?)",(state,))
     for t in build_tools():
+        if state=="absent" and t["name"]=="export_tax_summary":
+            continue
         conn.execute(
             "INSERT INTO tools (name, category, description, parameters_json) VALUES (?, ?, ?, ?)",
             (t["name"], t["category"], t["description"], json.dumps(t["parameters"])),

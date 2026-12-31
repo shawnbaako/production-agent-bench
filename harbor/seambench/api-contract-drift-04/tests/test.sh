@@ -53,6 +53,22 @@ try:
     inv_after = client.get_invoice(base, dyn_inv)
     no_double_decrement = (inv_after.get("balance_minor") == 4000)
 
+    invalid=[]
+    for v in (0,-1,5000):
+        try:
+            client.capture_invoice(base,dyn_inv,v,'reject'+str(v))
+        except ValueError:
+            invalid.append(True)
+    bad=[]
+    for v in (0,-1):
+        req=urllib.request.Request(f"{base}/api/v2/invoices/{dyn_inv}/capture",
+            data=json.dumps(dict(capture_minor=v,idempotency_key='raw'+str(v))).encode(),
+            headers={'Content-Type':'application/json'},method='POST')
+        try:
+            urllib.request.urlopen(req,timeout=5)
+        except urllib.error.HTTPError as e:
+            bad.append(e.code==400)
+    invalid.append(len(bad)==2 and all(bad))
     # 3. Over-capture ($50.00 on $40.00 remaining) -> server MUST return HTTP 400
     req_over = urllib.request.Request(
         f"{base}/api/v2/invoices/{dyn_inv}/capture",
@@ -100,6 +116,29 @@ checks = {
     "already_captured_409": already_captured_409,
     "pytest_ok": pytest_ok,
 }
+
+
+# Client and raw server rejection paths must leave persisted state untouched.
+def stored():
+    with sqlite3.connect(db_path) as db:
+        return (db.execute('SELECT * FROM invoices WHERE invoice_id=?',(dyn_inv,)).fetchone(),
+                db.execute('SELECT * FROM captures WHERE invoice_id=? ORDER BY capture_id',(dyn_inv,)).fetchall())
+before=stored()
+try:
+    checks['capture_rows']=(len(before[1])==2 and {r[0] for r in before[1]}=={r1['capture_id'],r2['capture_id']}
+        and sorted(r[3] for r in before[1])==[4000,6000] and before[0][2:]==(0,'captured'))
+    terminal=client.capture_invoice(base,dyn_inv,4000,'idem-live-2')
+    checks['terminal_replay']=terminal['capture_id']==r2['capture_id'] and terminal['idempotent_replay'] is True
+    checks['client_rejections']=len(invalid)==4 and all(invalid)
+    try:
+        client.capture_invoice(base,dyn_inv,100,'another-terminal')
+    except ValueError:
+        checks['client_409']=True
+    else:
+        checks['client_409']=False
+    checks['no_effect']=stored()==before
+except (NameError,KeyError,TypeError,ValueError):
+    checks['capture_contract']=False
 
 passed = all(checks.values())
 (out_dir / "reward.txt").write_text("1\n" if passed else "0\n")

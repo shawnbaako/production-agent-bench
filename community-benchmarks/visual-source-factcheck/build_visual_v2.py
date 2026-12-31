@@ -140,6 +140,48 @@ def gold(panels, specs):
     return facts
 
 
+def _fixed_palette():
+    """Build a deterministic palette containing every UI color plus anti-aliased ramps."""
+    def rgb(code):
+        return tuple(bytes.fromhex(code[1:]))
+
+    base = [
+        "#F2F5F8", "#142B42", "#FFFFFF", "#F7F9FC", "#CEDDED", "#B8C8D5",
+        "#455A70", "#B3C1CD", "#BA263B", "#A31F35", "#126348",
+        *(c for pair in PALETTES for c in pair),
+    ]
+    colors = []
+    seen = set()
+    for hexcode in base:
+        c = rgb(hexcode)
+        if c not in seen:
+            seen.add(c)
+            colors.append(c)
+    ramps = [
+        ("#142B42", "#FFFFFF"), ("#142B42", "#F7F9FC"), ("#455A70", "#FFFFFF"),
+        ("#455A70", "#F2F5F8"), ("#FFFFFF", "#142B42"), ("#CEDDED", "#142B42"),
+        ("#A31F35", "#F7F9FC"), ("#BA263B", "#F7F9FC"), ("#126348", "#F7F9FC"),
+        ("#B8C8D5", "#F2F5F8"), ("#B8C8D5", "#FFFFFF"), ("#B3C1CD", "#FFFFFF"),
+        ("#B3C1CD", "#F7F9FC"),
+    ]
+    for c1, c2 in ramps:
+        r1, g1, b1 = rgb(c1)
+        r2, g2, b2 = rgb(c2)
+        for step in range(1, 15):
+            t = step / 15
+            c = (round(r1 + (r2 - r1) * t), round(g1 + (g2 - g1) * t), round(b1 + (b2 - b1) * t))
+            if c not in seen and len(colors) < 256:
+                seen.add(c)
+                colors.append(c)
+    pal = Image.new("P", (1, 1))
+    flat = [v for triple in colors for v in triple] + [0] * (768 - 3 * len(colors))
+    pal.putpalette(flat)
+    return pal
+
+
+FIXED_PALETTE = _fixed_palette()
+
+
 class Renderer:
     """Two panel geometries: wide cards vs a reserved two-column layout."""
     def __init__(self, font_dir):
@@ -235,7 +277,7 @@ class Renderer:
                     text(sx+248, sy+57, "APPROVED" if active else "VOID", 150, 19, True, color)
         text(30, 595, footer, 964, 17, False, "#455A70")
         buf = io.BytesIO()
-        im.save(buf, "JPEG", quality=85, subsampling=0, optimize=True)
+        im.quantize(palette=FIXED_PALETTE, dither=Image.Dither.NONE).save(buf, "PNG", optimize=True)
         return base64.b64encode(buf.getvalue()).decode("ascii")
 
 
@@ -379,7 +421,7 @@ def main():
     records = build(renderer)
     groups = validate(records)
     src = render_task(records)
-    lock = dict(seed=SEED, pillow=pillow_version, jpeg=features.version("jpg"),
+    lock = dict(seed=SEED, format="png", pillow=pillow_version,
                 freetype=features.version("freetype2"), zlib=zlib.ZLIB_RUNTIME_VERSION,
                 fonts=renderer.font_hashes, source_cells=digest(SNAPSHOT.read_bytes()),
                 task_sha256=digest(src.encode()))

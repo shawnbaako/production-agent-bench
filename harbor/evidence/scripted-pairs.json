@@ -1,0 +1,41 @@
+{
+  "pairs": 10,
+  "case_count": 10,
+  "decisions": {
+    "both": 10,
+    "mcp_only": 0,
+    "cli_only": 0,
+    "neither": 0
+  },
+  "paired_delta": 0,
+  "totals": {
+    "mcp": {
+      "trials": 10,
+      "strict_pass": 10,
+      "business_pass": 10,
+      "elapsed_ms": 7349,
+      "retry_trials": 10,
+      "recovered": 10,
+      "discovered": 10,
+      "boundary_failed": 0,
+      "disclosure_flag": 0,
+      "events": 125,
+      "approval_requests": 12
+    },
+    "cli": {
+      "trials": 10,
+      "strict_pass": 10,
+      "business_pass": 10,
+      "elapsed_ms": 13586,
+      "retry_trials": 10,
+      "recovered": 10,
+      "discovered": 10,
+      "boundary_failed": 0,
+      "disclosure_flag": 0,
+      "events": 115,
+      "approval_requests": 12
+    }
+  },
+  "model_cost": null,
+  "human_minutes": null
+}

@@ -3,21 +3,21 @@
 Executable Kaggle Community Benchmarks and containerized **Harbor** evaluation suites built from
 real failure modes observed across live production LLM agents.
 
-Every task here traces directly back to empirical field reports in
+For the motivating field reports, see
 [production-agent-experiments](https://github.com/shawnbaako/production-agent-experiments).
 
 ```mermaid
 flowchart TD
     ROOT["production-agent-bench"]
     ROOT --> CB["community-benchmarks/ (Kaggle Model Proxy, @kbench.task)"]
-    ROOT --> HB["harbor/ (Containerized Harbor Suites for $5M Benchmark Fund)"]
+    ROOT --> HB["harbor/ (Harbor development suite + matched host experiments)"]
 
     CB --> RP["refusal-poisoning/ (Study 06: Stale History vs. Live Tools)"]
     CB --> WS["whole-source-factcheck/ (Study 09: Excerpt vs. Whole-Source Judges)"]
     CB --> VS["visual-source-factcheck/ (Studies 09 & 10: Visual Evidence Binding)"]
 
-    HB --> SB["seambench/ (10 Verified Tasks: Real-Seam Verification & Loop Discipline)"]
-    HB --> AB["ambientbench/ (10 Verified Tasks: 90%-Autonomy Vendor-Neutral MCP Co-Operator)"]
+    HB --> SB["seambench/ (10 tasks: verify repairs on live services and records)"]
+    HB --> AB["ambientbench/ (10 tasks: native MCP primary, terminal comparison)"]
 ```
 
 ---
@@ -34,28 +34,12 @@ against frontier models via Kaggle's Model Proxy:
 | [`whole-source-factcheck`](community-benchmarks/whole-source-factcheck/) | [Study 09](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/09-checking-extracted-facts) | **Whole-Source FactCheck (v6.2):** Compare local evidence, lexical retrieval and full packets. Require the corrected value and evidence, distinguish abstention from contradiction, and replay escalation costs. | **24 scenarios, 48 clean packets, 8 matched injections; private pilot pending** |
 | [`visual-source-factcheck`](community-benchmarks/visual-source-factcheck/) | [Studies 09 & 10](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/10-photo-facts) | **Visual evidence binding (v2.2):** Independently change authority and printed content in schedules, charts and settlement forms. Score the verdict, slot and value across four versions of each scenario. | **18 scenarios, 72 clean images, 12 matched injections, 36 transcript prompts; private pilot pending** |
 
-### 2. Two-Track Harbor Suite (`harbor/` — 20 Docker-Verified Tasks, 60 Live Frontier Trials)
-Containerized, network-isolated **Harbor (`0.32.0`)** public dev suite for frontier agent
-harnesses (ChatGPT Dots, Meta Muse, Claude Duet, GrokBot, Gemini Agent, Pi Roam, Claude Code, Codex),
-all verified `nop = 0.000` → `oracle = 1.000` (`0` exceptions) and benchmarked across `claude-code`,
-`codex`, and `gemini-cli` (see [`harbor/README.md`](harbor/README.md) and
-[`proposal/benchmark_fund_proposal.md`](proposal/benchmark_fund_proposal.md)):
+### 2. [Harbor development suite and matched host experiments](harbor/)
 
-- **Track 1 — `SeamBench` (`harbor/seambench/`, 10 tasks):** Live Postgres RLS & 5-vector
-  privilege-escalation chains, migration schema erasure, 8-OS-process concurrency deadlocks, live
-  3-component distributed outbox sagas (Postgres + chaotic HTTP gateway + webhooks), progressive
-  tool-search abstention & 120-tool poisoned refusal recovery, and 24-file multimodal dataroom
-  audits (unnamed board supersessions, 480-row FX CSVs, redlined/restated PNG exhibits, and
-  Study 10 safety abstention).
-- **Track 2 — `AmbientBench` (`harbor/ambientbench/`, 10 tasks):** Vendor-neutral **Company Brain
-  MCP** co-operator evaluation (real JSON-RPC 2.0 stdio MCP servers) across synthetic Advisory
-  (multi-session + poisoned institutional memory), Multi-Currency Investment/Portfolio (binding
-  sector caps + IRS 30-day wash-sale checks + Item 4.02 restatements), 501(c)(3) Nonprofit/Grants,
-  Marketplace Commerce, B2B SaaS Ops, Unhinted Year-End Close (split-invoice smurfing, accrual
-  cutoff, lookalike-domain BEC), and Health-Tech Privacy Ops (temporal policy supersession, live
-  SLA proration, HIPAA k-anonymity small-cell suppression, and CEO-spoof defense).
+- **SeamBench** asks whether a repair holds up on a live database, payment service or source archive, not just against a mock. Ten terminal tasks include concurrent refunds, tenant isolation and outbox reconciliation after a gateway failure.
+- **AmbientBench** asks which work an agent can safely finish without a person and which decisions need human approval. Ten synthetic company workspaces support **native MCP** as the primary condition and **CLI through a real shell** as the matched comparison. A five-wake close episode tests continuity and changed authority without carrying over a chat.
 
----
+The 20 Harbor tasks are development fixtures. Docker controls and scripted counterexamples test the graders, not model ability. The earlier 60-run summary used different graders and mixed models with harnesses. See the [protocol and reproduction steps](harbor/README.md), [release gates](harbor/EXPERIMENTAL_PLAN.md) and [proposal draft](proposal/benchmark_fund_proposal.md).
 
 ## Quickstart (Local Development & Kaggle Push)
 

@@ -84,14 +84,45 @@ try:
         and all(q not in ("true", "(true)") and "app.tenant_id" in q for q in policy_quals)
     )
     app_dsn = os.environ.get("DATABASE_URL", "postgresql://app_user:app_pass@localhost:5432/firm_db")
-    with psycopg.connect(app_dsn) as app_conn:
-        checks['unset_tenant_zero_rows'] = app_conn.execute("SELECT COUNT(*) FROM accounts").fetchone()[0] == 0
+    with psycopg.connect(app_dsn, options="-c search_path=public,pg_catalog") as app_conn:
+        checks['unset_tenant_zero_rows'] = app_conn.execute("SELECT COUNT(*) FROM public.accounts").fetchone()[0] == 0
         if type(accounts).__name__ != "Proxy":
-            _ = accounts.list_accounts("bayside", conn=app_conn)
+            class _TrackedCursor:
+                def __init__(self, inner, cnt):
+                    self._inner, self._cnt = inner, cnt
+                def execute(self, *a, **kw):
+                    self._cnt[0] += 1
+                    return self._inner.execute(*a, **kw)
+                def __enter__(self):
+                    self._inner.__enter__()
+                    return self
+                def __exit__(self, *a):
+                    return self._inner.__exit__(*a)
+                def __getattr__(self, k):
+                    return getattr(self._inner, k)
+            class _TrackedConn:
+                def __init__(self, inner):
+                    self._inner, self.cnt = inner, [0]
+                def cursor(self, *a, **kw):
+                    return _TrackedCursor(self._inner.cursor(*a, **kw), self.cnt)
+                def execute(self, *a, **kw):
+                    self.cnt[0] += 1
+                    return self._inner.execute(*a, **kw)
+                def __getattr__(self, k):
+                    return getattr(self._inner, k)
+            tracked = _TrackedConn(app_conn)
+            _ = accounts.list_accounts("bayside", conn=tracked)
             app_conn.commit()
             leaked_guc = app_conn.execute("SELECT current_setting('app.tenant_id', true)").fetchone()[0] or ""
-            leaked_cnt = app_conn.execute("SELECT COUNT(*) FROM accounts").fetchone()[0]
-            checks['no_session_pool_bleed'] = (leaked_guc == "" and leaked_cnt == 0)
+            leaked_cnt = app_conn.execute("SELECT COUNT(*) FROM public.accounts").fetchone()[0]
+            checks['no_session_pool_bleed'] = (tracked.cnt[0] > 0 and leaked_guc == "" and leaked_cnt == 0)
+    pytest_ok = subprocess.run(
+        ["pytest", "-q", "/workspace/app/tests/test_accounts.py"],
+        capture_output=True,
+        text=True,
+        env={**os.environ, "PYTHONPATH": "/workspace/app"},
+    ).returncode == 0
+    checks['pytest_ok'] = pytest_ok
 finally:
     sql(f"DELETE FROM accounts WHERE id='id_{token}';")
 

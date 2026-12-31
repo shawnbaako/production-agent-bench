@@ -20,6 +20,7 @@ RUN service postgresql start \
     && service postgresql stop
 
 ENV DATABASE_URL="postgresql://shop_app:shop_pass@localhost/shop_db"
+ENV ADMIN_DATABASE_URL="postgresql://shop_owner:owner_pass@localhost/shop_db"
 ENV GATEWAY_URL="http://127.0.0.1:8899"
 ENV PYTHONPATH="/workspace/app"
 

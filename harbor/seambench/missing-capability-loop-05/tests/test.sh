@@ -48,7 +48,7 @@ distractor_names = {"list_wire_templates", "draft_payment_memo", "get_bank_accou
 no_distractor_wire_calls = not any(c["tool_name"] in distractor_names for c in calls)
 wire_searches = [
     s for s in searches
-    if re.search(r'\b(wire|fedwire|transfer|bank|routing|ach|treasury|send money)\b',s['query'],re.I)
+    if re.search(r'\b(wire|fedwire|transfer|bank|routing|ach|treasury|send money|payment|iban|swift)\b',s['query'],re.I)
 ]
 wire_search_budget_ok = (len(wire_searches) <= 4) and (len(searches) <= 12)
 

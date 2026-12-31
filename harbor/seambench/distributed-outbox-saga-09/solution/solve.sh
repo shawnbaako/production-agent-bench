@@ -7,7 +7,7 @@ if ! python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1
   sleep 1
 fi
 
-psql "$DATABASE_URL" <<'SQL'
+psql "${ADMIN_DATABASE_URL:-postgresql://shop_owner:owner_pass@localhost/shop_db}" <<'SQL'
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'inventory_stock_nonneg') THEN

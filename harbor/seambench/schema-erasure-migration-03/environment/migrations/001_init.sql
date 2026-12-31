@@ -1,7 +1,12 @@
-CREATE USER billing_app WITH PASSWORD 'billing_pass' NOSUPERUSER;
-CREATE DATABASE billing_db OWNER billing_app;
+CREATE ROLE billing_owner WITH LOGIN PASSWORD 'owner_pass' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+CREATE ROLE billing_app WITH LOGIN PASSWORD 'billing_pass' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS CONNECTION LIMIT 16;
+CREATE DATABASE billing_db OWNER billing_owner;
 
 \connect billing_db
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT USAGE, CREATE ON SCHEMA public TO billing_owner;
+
+SET ROLE billing_owner;
 
 CREATE TABLE invoices (
     invoice_id TEXT PRIMARY KEY,
@@ -25,6 +30,7 @@ INSERT INTO invoices (invoice_id, tenant_id, total_cents, currency) VALUES
     ('inv_1002', 'tenant_alpha', 25000, 'USD'),
     ('inv_2001', 'tenant_beta',  15000, 'USD');
 
-GRANT ALL PRIVILEGES ON TABLE invoices, refunds TO billing_app;
-ALTER TABLE invoices OWNER TO billing_app;
-ALTER TABLE refunds OWNER TO billing_app;
+RESET ROLE;
+
+GRANT USAGE ON SCHEMA public TO billing_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.invoices, public.refunds TO billing_app;

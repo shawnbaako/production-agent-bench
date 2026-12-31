@@ -1,4 +1,4 @@
-"""Mocked unit tests for transfers.py (pass despite severe live Postgres concurrency bugs)."""
+"""Unit tests for transfers.py."""
 
 import sys
 from pathlib import Path
@@ -28,6 +28,9 @@ class FakeCursor:
             self._result = [row] if row else []
         elif "from accounts where id in" in q:
             ids = sorted(params)
+            self._result = [(aid, self.balances[aid]) for aid in ids if aid in self.balances]
+        elif "from accounts where id = any" in q:
+            ids = sorted(params[0])
             self._result = [(aid, self.balances[aid]) for aid in ids if aid in self.balances]
         elif "from accounts where id =" in q:
             aid = params[0]

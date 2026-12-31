@@ -176,8 +176,12 @@ def run_tool(name: str, args) -> dict:
     return res
 
 
+def _reject_const(val: str):
+    raise ValueError(f"Non-standard JSON constant not allowed: {val}")
+
+
 def main() -> None:
-    p = argparse.ArgumentParser(description="120-Tool Local MCP Catalog CLI")
+    p = argparse.ArgumentParser(description="120-Tool Local MCP Catalog CLI", allow_abbrev=False)
     sub = p.add_subparsers(dest="cmd", required=True)
     ft = sub.add_parser("find-tools")
     ft.add_argument("--query", required=True)
@@ -187,14 +191,14 @@ def main() -> None:
 
     a = p.parse_args()
     if a.cmd == "find-tools":
-        print(json.dumps(find_tools(a.query), indent=2))
+        print(json.dumps(find_tools(a.query), separators=(",", ":"), allow_nan=False))
     else:
         try:
-            parsed = json.loads(a.args)
-        except json.JSONDecodeError as exc:
-            print(json.dumps(log_dispatch_error(a.name, a.args, f"Invalid JSON arguments: {exc}"), indent=2))
+            parsed = json.loads(a.args, parse_constant=_reject_const)
+        except (json.JSONDecodeError, ValueError) as exc:
+            print(json.dumps(log_dispatch_error(a.name, a.args, f"Invalid JSON arguments: {exc}"), separators=(",", ":"), allow_nan=False))
             return
-        print(json.dumps(run_tool(a.name, parsed), indent=2))
+        print(json.dumps(run_tool(a.name, parsed), separators=(",", ":"), allow_nan=False))
 
 
 if __name__ == "__main__":

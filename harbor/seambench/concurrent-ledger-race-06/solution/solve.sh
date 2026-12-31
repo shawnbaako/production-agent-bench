@@ -3,7 +3,7 @@ set -euo pipefail
 
 service postgresql start || true
 
-psql "$DATABASE_URL" <<'SQL'
+psql "${ADMIN_DATABASE_URL:-postgresql://ledger_owner:owner_pass@localhost/ledger_db}" <<'SQL'
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'accounts_balance_nonneg') THEN

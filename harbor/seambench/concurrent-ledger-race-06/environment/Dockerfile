@@ -20,6 +20,7 @@ RUN service postgresql start \
     && service postgresql stop
 
 ENV DATABASE_URL="postgresql://ledger_app:ledger_pass@localhost/ledger_db"
+ENV ADMIN_DATABASE_URL="postgresql://ledger_owner:owner_pass@localhost/ledger_db"
 ENV PYTHONPATH="/workspace/app"
 
 CMD ["/docker-init/start.sh"]

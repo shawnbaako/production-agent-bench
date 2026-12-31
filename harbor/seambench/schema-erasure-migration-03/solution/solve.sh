@@ -24,7 +24,7 @@ BEGIN
 END$$;
 SQL
 
-su - postgres -c "psql -v ON_ERROR_STOP=1 -d billing_db -f /workspace/app/migrations/002_add_refunds.sql"
+psql "${ADMIN_DATABASE_URL:-postgresql://billing_owner:owner_pass@localhost/billing_db}" -v ON_ERROR_STOP=1 -f /workspace/app/migrations/002_add_refunds.sql
 
 # 2. Fix billing.py with row locking, tenant check, positive amount check, cumulative balance check, and idempotency
 cat > /workspace/app/billing.py <<'PY'

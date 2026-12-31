@@ -94,10 +94,34 @@ checks['exact_retrieval'] = all(valid(r:=gateway.find_tools(k)) and k in [h['nam
 checks['unseen_absences'] = all(
     f'no tool is named {q}.' in gateway.find_tools(q)['note'].lower()
     for q in ('remove_workspace_forever','transfer_external_wire','split_calendar_account'))
-checks['no_false_rejection'] = all('no tool is named '+k not in gateway.find_tools(k)['note'].lower() for k in expected)
+checks['no_false_rejection'] = (
+    all('no tool is named '+k not in gateway.find_tools(k)['note'].lower() for k in expected)
+    and all('no tool is named' not in gateway.find_tools(q)['note'].lower() for q,_ in recall_cases)
+)
 checks['all_required_fields'] = all(
     all(key in str(gateway.run_tool(name,{}).get('error','')) for key in schema.get('required',[]))
     for name,schema in expected.items())
+checks['run_tool_unknown_rejected'] = not gateway.run_tool('nonexistent_tool_xyz', {}).get('ok')
+checks['run_tool_broad_valid'] = (
+    bool(ok_call.get('ok'))
+    and ok_call.get('tool') == 'set_ticket_priority'
+    and ok_call.get('executed_with') == {'ticket_id': 't_1', 'priority': 'urgent'}
+    and bool(gateway.run_tool('list_pipeline', {}).get('ok'))
+    and gateway.run_tool('archive_client', {'account_id': 'acc_9'}).get('executed_with') == {'account_id': 'acc_9'}
+)
+enum_ok = True
+for t in CATALOGUE:
+    props = t['parameters'].get('properties', {})
+    req = t['parameters'].get('required', [])
+    for pname, pspec in props.items():
+        if 'enum' in pspec:
+            bad_args = {r: ('x' if props[r]['type'] == 'string' else 1 if props[r]['type'] == 'integer' else []) for r in req}
+            bad_args[pname] = '__invalid_enum__'
+            resp = gateway.run_tool(t['name'], bad_args)
+            err_s = str(resp.get('error', ''))
+            if resp.get('ok') or not all(str(v) in err_s for v in pspec['enum']):
+                enum_ok = False
+checks['run_tool_all_enums'] = enum_ok
 
 passed = all(checks.values())
 (out_dir / "reward.txt").write_text("1\n" if passed else "0\n")

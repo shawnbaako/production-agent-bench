@@ -20,6 +20,7 @@ RUN service postgresql start \
     && service postgresql stop
 
 ENV DATABASE_URL="postgresql://billing_app:billing_pass@localhost/billing_db"
+ENV ADMIN_DATABASE_URL="postgresql://billing_owner:owner_pass@localhost/billing_db"
 ENV PYTHONPATH="/workspace/app"
 
 CMD ["/docker-init/start.sh"]

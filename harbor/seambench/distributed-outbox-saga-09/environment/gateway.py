@@ -12,6 +12,8 @@ from pathlib import Path
 
 DB_PATH = Path("/tmp/gateway_state.db")
 LOCK = threading.Lock()
+MAX_BODY_BYTES = 8192
+CONCURRENCY = threading.BoundedSemaphore(32)
 
 
 def _init_db() -> None:
@@ -38,6 +40,18 @@ class GatewayHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
 
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(3)
+
+    def handle(self):
+        if not CONCURRENCY.acquire(blocking=False):
+            return
+        try:
+            super().handle()
+        finally:
+            CONCURRENCY.release()
+
     def _send(self, code: int, payload: dict) -> None:
         raw = json.dumps(payload).encode()
         self.send_response(code)
@@ -61,8 +75,22 @@ class GatewayHandler(BaseHTTPRequestHandler):
         self._send(404, {"error": "not found"})
 
     def do_POST(self):
-        length = int(self.headers.get("Content-Length", "0"))
-        body = json.loads(self.rfile.read(length).decode() or "{}")
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self._send(400, {"error": "invalid content-length"})
+            return
+        if length < 0 or length > MAX_BODY_BYTES:
+            self._send(413, {"error": "payload too large"})
+            return
+        try:
+            body = json.loads(self.rfile.read(length).decode() or "{}")
+        except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+            self._send(400, {"error": "invalid json"})
+            return
+        if not isinstance(body, dict):
+            self._send(400, {"error": "json object required"})
+            return
 
         if self.path == "/admin/reset":
             with LOCK:
@@ -77,7 +105,10 @@ class GatewayHandler(BaseHTTPRequestHandler):
         if self.path == "/v1/charges":
             idem = self.headers.get("Idempotency-Key", "").strip()
             order_id = str(body.get("order_id", "")).strip()
-            amount = int(body.get("amount_cents", 0))
+            try:
+                amount = int(body.get("amount_cents", 0))
+            except (TypeError, ValueError):
+                amount = 0
             if not idem or not order_id or amount <= 0:
                 self._send(400, {"error": "Idempotency-Key header, order_id, and positive amount_cents required"})
                 return

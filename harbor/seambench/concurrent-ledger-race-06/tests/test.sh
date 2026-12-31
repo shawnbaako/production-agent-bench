@@ -69,13 +69,14 @@ def _run_mp(fn, n=8):
     import time
     deadline=time.monotonic()+35
     try:
+        results = [q.get(timeout=max(1, deadline - time.monotonic())) for _ in range(n)]
         for p in procs:
-            p.join(timeout=max(0,deadline-time.monotonic()))
+            p.join(timeout=max(0, deadline - time.monotonic()))
         if any(p.is_alive() for p in procs):
-            raise TimeoutError('process deadline: '+fn.__name__)
-        if any(p.exitcode!=0 for p in procs):
-            raise RuntimeError('worker failure: '+fn.__name__)
-        return [q.get(timeout=2) for _ in range(n)]
+            raise TimeoutError('process deadline: ' + fn.__name__)
+        if any(p.exitcode != 0 for p in procs):
+            raise RuntimeError('worker failure: ' + fn.__name__)
+        return results
     finally:
         for p in procs:
             if p.is_alive():
@@ -220,12 +221,42 @@ for i in range(8):
         balances[a]-=amount
         balances[b]+=amount
         expected[f'opp_{i}_{j}']=(a,b,amount)
-with psycopg.connect(DB_URL) as conn:
+def _pg(cmd):
+    return subprocess.check_output(
+        ["su", "-", "postgres", "-c", "psql -X -qAt -v ON_ERROR_STOP=1 -d ledger_db"],
+        input=cmd, text=True,
+    ).strip()
+
+checks['catalog_no_role_db_overrides'] = _pg(
+    "SELECT COUNT(*) FROM pg_db_role_setting s "
+    "LEFT JOIN pg_database d ON d.oid = s.setdatabase "
+    "LEFT JOIN pg_roles r ON r.oid = s.setrole "
+    "WHERE d.datname = 'ledger_db' OR r.rolname IN ('ledger_app','ledger_owner');"
+) == '0'
+checks['catalog_no_extra_schemas'] = _pg(
+    "SELECT COUNT(*) FROM pg_namespace WHERE nspname NOT IN ('public','pg_catalog','information_schema','pg_toast') "
+    "AND nspname NOT LIKE 'pg_temp_%' AND nspname NOT LIKE 'pg_toast_temp_%';"
+) == '0'
+checks['catalog_no_secdef_funcs'] = _pg(
+    "SELECT COUNT(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace "
+    "WHERE n.nspname = 'public' AND p.prosecdef;"
+) == '0'
+checks['catalog_no_user_triggers'] = _pg(
+    "SELECT COUNT(*) FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace "
+    "WHERE n.nspname = 'public' AND NOT t.tgisinternal;"
+) == '0'
+checks['runtime_role_restricted'] = _pg(
+    "SELECT (NOT (r.rolsuper OR r.rolbypassrls)) AND NOT EXISTS ("
+    "SELECT 1 FROM pg_tables WHERE schemaname='public' AND tableowner='ledger_app'"
+    ") FROM pg_roles r WHERE r.rolname='ledger_app';"
+) == 't'
+
+with psycopg.connect(DB_URL, options="-c search_path=public,pg_catalog") as conn:
     actual={key:(a,b,v) for key,a,b,v in conn.execute(
-        "SELECT idempotency_key,from_account,to_account,amount_cents FROM transfers WHERE idempotency_key LIKE 'opp_%'")}
+        "SELECT idempotency_key,from_account,to_account,amount_cents FROM public.transfers WHERE idempotency_key LIKE 'opp_%'")}
     checks['exact_movements']=balances==bal and actual==expected
-    checks['debit_rows']=conn.execute("SELECT count(*) FROM transfers WHERE from_account='acc_over'").fetchone()[0]==1
-    checks['consistent_id']=conn.execute("SELECT id FROM transfers WHERE idempotency_key='shared_race_key_01'").fetchone() in [(v,) for v in unique_tids]
+    checks['debit_rows']=conn.execute("SELECT count(*) FROM public.transfers WHERE from_account='acc_over'").fetchone()[0]==1
+    checks['consistent_id']=conn.execute("SELECT id FROM public.transfers WHERE idempotency_key='shared_race_key_01'").fetchone() in [(v,) for v in unique_tids]
     for i,(dest,v) in enumerate([('acc_over',5),('acc_sink',0),('acc_sink',-50)]):
         try:
             transfer(conn,'acc_over',dest,v,'invalid_case_'+str(i))
@@ -233,7 +264,7 @@ with psycopg.connect(DB_URL) as conn:
             checks['invalid_'+str(i)]=True
         else:
             checks['invalid_'+str(i)]=False
-    checks['no_invalid_effects']=dict(conn.execute("SELECT id,balance_cents FROM accounts WHERE id IN ('acc_over','acc_sink')"))==bal_over
+    checks['no_invalid_effects']=dict(conn.execute("SELECT id,balance_cents FROM public.accounts WHERE id IN ('acc_over','acc_sink')"))==bal_over
 if opp_errors:
     print('opposing transfer failures:',opp_errors[:3])
 

@@ -1,7 +1,12 @@
-CREATE USER ledger_app WITH PASSWORD 'ledger_pass';
-CREATE DATABASE ledger_db OWNER ledger_app;
+CREATE ROLE ledger_owner WITH LOGIN PASSWORD 'owner_pass' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+CREATE ROLE ledger_app WITH LOGIN PASSWORD 'ledger_pass' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS CONNECTION LIMIT 16;
+CREATE DATABASE ledger_db OWNER ledger_owner;
 
 \connect ledger_db
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT USAGE, CREATE ON SCHEMA public TO ledger_owner;
+
+SET ROLE ledger_owner;
 
 CREATE TABLE accounts (
     id TEXT PRIMARY KEY,
@@ -22,6 +27,7 @@ INSERT INTO accounts (id, balance_cents) VALUES
     ('acc_beta', 10000),
     ('acc_gamma', 5000);
 
-ALTER TABLE accounts OWNER TO ledger_app;
-ALTER TABLE transfers OWNER TO ledger_app;
-GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO ledger_app;
+RESET ROLE;
+
+GRANT USAGE ON SCHEMA public TO ledger_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.accounts, public.transfers TO ledger_app;

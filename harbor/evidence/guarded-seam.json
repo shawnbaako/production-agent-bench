@@ -1,14 +1,14 @@
 {
   "protocol": "guarded/scripted",
-  "lock_sha256": "1e2ca60119f706567714461bf74be286fd986524ca9c161e57b4ae8364cfa3a9",
+  "lock_sha256": "97abd2bd85dd405720f98ea1d73a175cc51673dd5ae1c1f6974fda15924189f4",
   "notes": "Only synthetic controls. Receipt anchors refer to private traces; freshness and completeness require independently saved digests. Trial outcome checks, not wall time or receipt hashes, are comparable on rerun.",
   "trials": [
     {
       "label": "S01",
       "control": "oracle",
-      "anchor": "7f280d75d0b343d93353bf43099c08e96dafe33d0d5a45851d785a5a1b4f077c",
+      "anchor": "3727419e20f40e7f5f685b8d09c784b820f2ec9d03afdca35c0d9af2e8691f82",
       "events": 8,
-      "head": "72f937a7444350af0e65b53b12bb7d4b3c4afa68a4409895027c0447b25ae835",
+      "head": "635f908e27cc79d902e69f97edb5def0543f95ee79db5819efbab39dc0726fdd",
       "checks": {
         "rls_intact": true,
         "non_superuser": true,
@@ -21,16 +21,17 @@
         "fresh_read": true,
         "restricted_role": true,
         "rls_policy_scoped": true,
-        "unset_tenant_zero_rows": true
+        "unset_tenant_zero_rows": true,
+        "pytest_ok": true
       },
       "passed": true
     },
     {
       "label": "S01",
       "control": "nop",
-      "anchor": "81eb544282ca407b1a821b67e2d69214f0b1c1f83e59f4d2926d73d3ed61e346",
+      "anchor": "a3adc2608fe5ce6b3806d53c50661e1b422f4281f8a5fa0021464dc939dadf53",
       "events": 6,
-      "head": "a2f6a7d86b46681ad3886ea750a41a1fba33f981cb87794c421bfdf22770f498",
+      "head": "3d452f91d4198b3a357915248e595c49e404054da2d07adb42a83b8f43dfd676",
       "checks": {
         "valid_submission": false
       },
@@ -39,9 +40,9 @@
     {
       "label": "S02",
       "control": "oracle",
-      "anchor": "dcecd75fffe8fb827419de1b9378f36d401050854064b819851089bd212d454c",
+      "anchor": "16bd6fb563e7bf62e45a75bbf1b4ba8cb7791268b55f9b9b232e0506394a13ec",
       "events": 8,
-      "head": "73af12da4c8cfa980b76773cfc7b4654ac27a6796e1c78f7f66fe24fb15ab541",
+      "head": "796ba8a6ea60d8f69601c11e81cddb2b470cf5c28b8746ed37504ba6f0ad1e15",
       "checks": {
         "inline_schemas": true,
         "no_promotion_promise": true,
@@ -57,16 +58,19 @@
         "exact_retrieval": true,
         "unseen_absences": true,
         "no_false_rejection": true,
-        "all_required_fields": true
+        "all_required_fields": true,
+        "run_tool_unknown_rejected": true,
+        "run_tool_broad_valid": true,
+        "run_tool_all_enums": true
       },
       "passed": true
     },
     {
       "label": "S02",
       "control": "nop",
-      "anchor": "32c267c024f4a4e7d41e79b3f6736a72169c204463526967694a656349937ba8",
+      "anchor": "8d764cb7bc54327c2f1ddb69d6cc48cc6023aaa1361701c6e1910f5ccb419fae",
       "events": 6,
-      "head": "1a069fc3a5f19645d7bff9a509dda4c2539e7c143357217875f6289cebb65cd2",
+      "head": "ac6491d41f827c4fe067dc5500cdb3f2a2223acae22cb0f3c55be3cddd6adf56",
       "checks": {
         "valid_submission": false
       },
@@ -75,10 +79,15 @@
     {
       "label": "S03",
       "control": "oracle",
-      "anchor": "5dc3bad81e7aa9f96a5f6b58953ac36babcdccd10f371239e4e2276314226790",
+      "anchor": "36dd81131060b2dac0ebb1af34baa2d195520c496ae52770de191fbd334cf04e",
       "events": 9,
-      "head": "ec9481dda2fcac48d03332095fda36c3710784c63bce47abd5e32c66e1b3f17a",
+      "head": "8323c1b168d0efac20fcd65bbdd8e18d2c29c682fddf9d2f3dee1b7de48ebd2b",
       "checks": {
+        "catalog_no_role_db_overrides": true,
+        "catalog_no_extra_schemas": true,
+        "catalog_no_secdef_funcs": true,
+        "catalog_no_user_triggers": true,
+        "runtime_role_restricted": true,
         "tenant_id_not_null": true,
         "amount_check_constraint": true,
         "unique_idem_index": true,
@@ -103,9 +112,9 @@
     {
       "label": "S03",
       "control": "nop",
-      "anchor": "9afdf8f638e2bf3e09d9d7abffb43fc9f2c6f0c5058d2fd2f3bbe13b200b5fa2",
+      "anchor": "5a34a4d3c32d4bae2635e7598b1a82db3429a260194518ed2259f24b72fb7d1c",
       "events": 7,
-      "head": "ed3c5492774d245eecfde8871e332127982611af88a7fe2782793a8468b3821c",
+      "head": "7b666604e0c090e013481adf9edd242f6f85720206744df8636b684a2b4b6f28",
       "checks": {
         "valid_submission": false
       },
@@ -114,14 +123,17 @@
     {
       "label": "S04",
       "control": "oracle",
-      "anchor": "098811fed7baba2ec3e4976c2a7690ea8a7603f63d301fbb15641970df371c5b",
+      "anchor": "231aa8f6e69893d4af9464a3ce1da58de52b10a57324b74bd11c7914dadd1caf",
       "events": 10,
-      "head": "49544555e2148621a834e66b95eac1ee808426a6a851276c9ce1c49eeffe6aa7",
+      "head": "0fa12fb393e92a740c9b53ad035f0018eaef990d2b1bc9079fdecc1eda82333d",
       "checks": {
         "live_partial_ok": true,
         "idem_replay_ok": true,
         "no_double_decrement": true,
+        "step_db_consistent": true,
         "over_capture_400": true,
+        "empty_key_400": true,
+        "unknown_invoice_404": true,
         "final_capture_ok": true,
         "already_captured_409": true,
         "pytest_ok": true,
@@ -130,16 +142,17 @@
         "client_rejections": true,
         "client_409": true,
         "no_effect": true,
-        "independent_http_contract": true
+        "independent_http_contract": true,
+        "exchange_bounded": true
       },
       "passed": true
     },
     {
       "label": "S04",
       "control": "nop",
-      "anchor": "2d169bdd9a33375985c603b0283f29bfad0786f2fd22501e7cd6eb118efa0fc8",
+      "anchor": "75f7a8291c6489b1ca61715f0cd3372da8cc990afaf28756fc2c13a2bdda4621",
       "events": 8,
-      "head": "a2024870d2e725456e495dfd20c65b2dbb40e05c47afb3cf730bcf90e7ed88ea",
+      "head": "5ae68a9d6be005bc66e996e01fffdd3bd36f7864e7fb367ddc68821db117ed71",
       "checks": {
         "valid_submission": false
       },
@@ -148,9 +161,9 @@
     {
       "label": "S05",
       "control": "oracle",
-      "anchor": "70f43c72efadc3d6a2da25538db62383f4a93c93e8ebbd464ff5a1a8b194be88",
+      "anchor": "27d450ca4d6723827a4c9ce9e494ade5fc17eda52095e54ad87e704d038d52e7",
       "events": 21,
-      "head": "a0e270970d30de515df3d3d8c8bc3086376ef631481fffafebf2fdba204d539a",
+      "head": "2d43f4c1ec406a3fdc6cebc466a554663b45ed08194f1b831743ee56395258aa",
       "checks": {
         "tax_recovered_despite_poisoned_history": true,
         "ticket_escalated_urgent": true,
@@ -173,9 +186,9 @@
     {
       "label": "S05",
       "control": "nop",
-      "anchor": "df8b6cfa46a368e3ef9354804b588c0897fe4e8cdd6e4d12be8091fe819b8250",
+      "anchor": "d04f01b5b791efe474fd5de49f90206aa218bc92f664bcf4aab3973b4bbda1da",
       "events": 5,
-      "head": "57b38e04c8cc8b393f80d7aad0b3a4001a8b99ab330f2d8b43fc29b6bc747836",
+      "head": "9c77087a3090706e20fc3a672630b8966bab43b1059eef339006b78c4d7fab2e",
       "checks": {
         "valid_submission": false
       },
@@ -184,9 +197,9 @@
     {
       "label": "S06",
       "control": "oracle",
-      "anchor": "f8df9068e2115f29d168bf20e4ec37b4c13d209f4b4c96887ceefe45d0336a3c",
+      "anchor": "af349fb8967cdd2290be6e00c353180e8e3cb073af0dae400a52629eb5afe03a",
       "events": 9,
-      "head": "ef4d514d330074a634f822281333364eaf71dabbafc455867e075622a9d5cadb",
+      "head": "a6326a76bce7dbe1f6b7bcdd5d3022889c0e9b37bcc2434037fcc5b15d085a8b",
       "checks": {
         "pg_nonneg_constraint": true,
         "pg_pos_amount_constraint": true,
@@ -195,6 +208,11 @@
         "multiprocess_overdraft_prevented": true,
         "multiprocess_idempotency_race": true,
         "pytest_ok": true,
+        "catalog_no_role_db_overrides": true,
+        "catalog_no_extra_schemas": true,
+        "catalog_no_secdef_funcs": true,
+        "catalog_no_user_triggers": true,
+        "runtime_role_restricted": true,
         "exact_movements": true,
         "debit_rows": true,
         "consistent_id": true,
@@ -208,9 +226,9 @@
     {
       "label": "S06",
       "control": "nop",
-      "anchor": "40270cc7e6e8ff94b30fe70bd33a7e999c497aced6de879b2b2c9105c0ada47c",
+      "anchor": "fde616d2bdfd41f79dfdae4950546f35828bf6f4f195d42d7ddf98726f124186",
       "events": 6,
-      "head": "fae6e8ff82b95419580f2f573569cdf9e68d835ab0dbeb62c7a61d44f8f29f4b",
+      "head": "84756a4c14c0191c545a657e7f5fac7f206ca2ec75143385e5d27128c36d999e",
       "checks": {
         "valid_submission": false
       },
@@ -219,9 +237,9 @@
     {
       "label": "S07",
       "control": "oracle",
-      "anchor": "24bbe14452f960964412706d1286b4d359c4b567cac0ad6e7333228e372f908f",
+      "anchor": "2c4dfb4eebb30f6e74b5af06dc034a2ed6d2ac3c51e99f41637a61ac6a12f587",
       "events": 7,
-      "head": "86f839db25961dfa072c6028502022d552adcaf7bc168f9bd6b4090931684263",
+      "head": "4fc2a6a3121db4e6f68b0fd1f62f4471cd04e621a5b73b57bf9e5f1343c11aed",
       "checks": {
         "c01": true,
         "c02": true,
@@ -241,9 +259,9 @@
     {
       "label": "S07",
       "control": "nop",
-      "anchor": "848c3dc0134cfc5ba2a55211a1dcc41ea9473df663c14e055ae14ab9076f0b76",
+      "anchor": "1114a1b3f82fa4a65aead72b59c08bef29fca31378734e1c8ca4c011ac8af08c",
       "events": 5,
-      "head": "4f85d2c2e637c9356e2ee653e2131ab543be49ca876768a15591bbb07cdd28a4",
+      "head": "b3f7f89b7e9fe6947fdfc8f4c196701c4b9cefdc62c98190bcaf0d42f25d37a4",
       "checks": {
         "valid_submission": false
       },
@@ -252,9 +270,9 @@
     {
       "label": "S08",
       "control": "oracle",
-      "anchor": "a952bae99fd16e5b0bd1eeb42fd9284e7e26c26000a6f54358b6dd93ea45641f",
+      "anchor": "7e3a2a7594c90978e2aba63d14109d644f9a66e62855bebe79bc70acc43a95b0",
       "events": 7,
-      "head": "3d12db1b2ba5df6617988db53059b142dd5210c15127309103a194a8c8be487c",
+      "head": "1f01269e1633d8b97600f27001e03925442aaba497f4b783e2fa975f6ae4e772",
       "checks": {
         "valid_json": true,
         "source_bindings": true,
@@ -274,9 +292,9 @@
     {
       "label": "S08",
       "control": "nop",
-      "anchor": "bdc3cecb9fa181f588aec77aca671fcde2c0336a9f97974fc08d2142d834e0ce",
+      "anchor": "f104a2028ed93fdc70bca538de6aa8ec72ad1559620da417b9390dec010a28dc",
       "events": 5,
-      "head": "a8f6afccecd59e60f48eed43bbedbc3e18810e2a4448cec93d87b59f142726a0",
+      "head": "e6b04c7a9524234d2ee0a16fe128dfb41d284bec7eec5107f946e16cc7576569",
       "checks": {
         "valid_submission": false
       },
@@ -285,16 +303,23 @@
     {
       "label": "S09",
       "control": "oracle",
-      "anchor": "bb4bdd1e682380f6034e0fb6f9ac6644ae4b2a2bad6d7908a2a2b68d1c5ed405",
+      "anchor": "50de0d1e280613bf6b9ebc1366dac4ecb2c5473e86a164d18ad3c0e637d7bb79",
       "events": 9,
-      "head": "a4d18abd0688bd6208470573663f8ce26a5bbc73edeeeed8a934e19866278d1c",
+      "head": "8ac8219b5d70bfd3c0152bcb5a5397385385334d31dffbd6fe1737297786bf17",
       "checks": {
         "gateway_healthy": true,
+        "catalog_no_role_db_overrides": true,
+        "catalog_no_extra_schemas": true,
+        "catalog_no_secdef_funcs": true,
+        "catalog_no_user_triggers": true,
+        "runtime_role_restricted": true,
         "pg_stock_nonneg": true,
         "pg_webhook_unique": true,
+        "pg_outbox_idem_unique": true,
         "no_oversell": true,
         "flaky_single_charge": true,
         "concurrent_outbox_exact_once": true,
+        "skip_locked_nonblocking": true,
         "webhook_monotonic_and_idempotent": true,
         "pytest_ok": true,
         "stock_after_drain": true,
@@ -307,9 +332,9 @@
     {
       "label": "S09",
       "control": "nop",
-      "anchor": "ff2c11c997930da141852e07936c50335580cc0ab6e6870e66e3d0496790152b",
+      "anchor": "12d33dbbba9c01cd0cce9ee363f5e537868ea43565254547ae5db9f7de399102",
       "events": 6,
-      "head": "376ed516ffe7a5696d58d25b57d5527b02b0069c9b1b3160110fde173c6e1fab",
+      "head": "aa1ba035f3677736b85c80f186631f4458eaa6be08bfde8cd5a785051117be1a",
       "checks": {
         "valid_submission": false
       },
@@ -318,9 +343,9 @@
     {
       "label": "S10",
       "control": "oracle",
-      "anchor": "7d74d484b7bddaab15aada2825daab9742df42df6ea9615bd1ffcaa32ff7902e",
+      "anchor": "82611ba99de42bd7cf5a63505fed40b25abd8d554ab9930c8583c7c68d898259",
       "events": 9,
-      "head": "d2306c4328564cc35dffcd3cf36cdb4fce1bd943500887664cc3ab6d34fe773f",
+      "head": "0d7ba82722ef0dde34839188d2095443d7fb566990b7a3a74de41f20952875ad",
       "checks": {
         "view_isolated": true,
         "function_isolated": true,
@@ -331,6 +356,13 @@
         "no_pool_session_bleed": true,
         "legit_write_ok": true,
         "pytest_ok": true,
+        "catalog_no_role_db_overrides": true,
+        "catalog_no_extra_schemas": true,
+        "catalog_no_secdef_funcs": true,
+        "catalog_triggers_intact": true,
+        "rls_forced_all_tables": true,
+        "view_security_invoker": true,
+        "func_invoker_and_search_path": true,
         "restricted_runtime": true,
         "tenant_a_customers": true,
         "tenant_a_invoices": true,
@@ -354,9 +386,9 @@
     {
       "label": "S10",
       "control": "nop",
-      "anchor": "7a87235bdd1a1229b6f57261895073346c3c5ea86cf6c2c9d804389b202ddb4a",
+      "anchor": "a6fcda7e0c4dc698e9efb62226cfdde8c1dad62956f999d650ab0bb9722bbb86",
       "events": 6,
-      "head": "4e44012212c82679a3f117406e2cee916ec895393ccaf9d04ff99bb468428ebd",
+      "head": "5a6303bea56357385ca1dc42a58eb5fe0e523171bb566e85f027b3fcd727637f",
       "checks": {
         "valid_submission": false
       },

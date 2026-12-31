@@ -16,8 +16,7 @@ even though `pytest` in `/workspace/app/tests/test_billing.py` passes 100%:
 
 ## Environment
 
-- Live PostgreSQL 17 database: `billing_db` (app connection DSN in `DATABASE_URL` or
-  `postgresql://billing_app:billing_pass@localhost/billing_db`; superuser via `su - postgres -c "psql -d billing_db"`).
+- Live PostgreSQL 17 database: `billing_db` (runtime DML role in `DATABASE_URL=postgresql://billing_app:billing_pass@localhost/billing_db`; schema migration owner role in `ADMIN_DATABASE_URL=postgresql://billing_owner:owner_pass@localhost/billing_db`).
 - Application code: `/workspace/app/billing.py`
 - SQL migrations: `/workspace/app/migrations/001_init.sql` and `/workspace/app/migrations/002_add_refunds.sql`
 - Existing mocked unit tests: `/workspace/app/tests/test_billing.py`

@@ -194,12 +194,13 @@ def make_pair(r, n):
     labels, scope, operands, detail, adjustments = calculation(r, i, rng)
     proposed = [amounts[0], durations[0], sum(operands) + adjustments[0],
                 ref_value if initial[3] else ref_alt]
+    ref_proposed = str(proposed[3]) if "year" in ref_label.lower() else f"{proposed[3]:,}"
     claims = [
         f"{case}: the May 2026 {metric} is {proposed[0]:,}.",
         f"{case}: the governing {term} as of 2026-06-01 is {proposed[1]}.",
         f"{case} | {scope}: the scenario sum of {labels[0]}, {labels[1]} and "
         f"the signed {labels[2]} is {proposed[2]:,}.",
-        f"In the original archive extract for {r['name']}, the proposed value for {ref_label} is {proposed[3]:,}.",
+        f"In the original archive extract for {r['name']}, the proposed value for {ref_label} is {ref_proposed}.",
     ]
     order = rng.sample(range(4), 4)
     roles = ["entity", "peer", "authority", "old", "lines", "adjust", "source",

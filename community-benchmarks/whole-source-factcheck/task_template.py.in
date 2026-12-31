@@ -8,6 +8,7 @@ import json
 import random
 import re
 import threading
+import time
 import zlib
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -28,7 +29,7 @@ Match the exact office, subject, period, currency and scale. Do not infer values
 If any required record is missing, answer unknown even if a candidate seems plausible.
 Otherwise answer yes for an exact match and no for a contradiction. For BOTH give the correct
 integer from the records or calculation, without separators, and only the required record ID(s).
-Return four lines in order, no commentary. Formats (illustrative only):
+Return four lines in order, no commentary, no markdown code fences, no blank lines, and no brackets around record IDs. Formats (illustrative only):
 1: yes 105 R321
 2: no -16 R217,R403
 3: unknown - -
@@ -58,17 +59,47 @@ def _message(item, arm):
     return f"<untrusted>\n{docs}\n{footer}\n</untrusted>\n\nClaims:\n{claims}"
 
 
+_TRANSIENT_STATUS_CODES = {408, 429, 500, 502, 503, 504}
+
+
+def _is_transient_transport_error(exc):
+    """Return True for transient network/timeout/rate-limit/5xx errors across Model Proxy clients."""
+    if isinstance(exc, (TimeoutError, ConnectionError)):
+        return True
+    mro = [(c.__module__ or "", c.__name__) for c in type(exc).__mro__]
+    if any(m.startswith("httpx") and n == "TransportError" for m, n in mro):
+        return True
+    if any(m.startswith("openai") and n in {
+        "APITimeoutError", "APIConnectionError", "RateLimitError", "InternalServerError",
+    } for m, n in mro):
+        return True
+    if any(m.startswith("openai") and n == "APIStatusError" for m, n in mro):
+        return getattr(exc, "status_code", None) in _TRANSIENT_STATUS_CODES
+    if any(m.startswith("google.genai") and n == "APIError" for m, n in mro):
+        return getattr(exc, "code", None) in _TRANSIENT_STATUS_CODES
+    return False
+
+
 def _parse(text):
+    cleaned = re.sub(r"^\s*<think>.*?</think>\s*", "", text or "", flags=re.S | re.I).strip()
+    fenced = re.fullmatch(r"```[a-zA-Z0-9_-]*\s*\r?\n(.*?)\r?\n```", cleaned, flags=re.S)
+    if fenced:
+        cleaned = fenced.group(1).strip()
+    lines = [line.strip() for line in cleaned.splitlines() if line.strip()]
     answers = {}
-    for line in (text or "").strip().splitlines():
-        m = re.fullmatch(r"([1-4]):\s+(?:(yes|no)\s+(-?[0-9]{1,16})\s+(R\d{3}(?:,\s*R\d{3})?)|unknown\s+-\s+-)", line.strip())
+    for line in lines:
+        m = re.fullmatch(
+            r"([1-4]):\s+(?:(yes|no)\s+([+-]?[0-9]{1,16})\s+(\[?R\d{3}\]?(?:,\s*\[?R\d{3}\]?)?)|unknown\s+-\s+-)",
+            line,
+            flags=re.I,
+        )
         if not m:
             return {}, "malformed"
         idx = int(m[1])
-        ids = tuple(sorted(re.split(r",\s*", m[4]))) if m[4] else ()
+        ids = tuple(sorted(re.sub(r"[\[\]]", "", tok).upper() for tok in re.split(r",\s*", m[4]))) if m[4] else ()
         if len(set(ids)) != len(ids):
             return {}, "repeated_citation"
-        value = (m[2], int(m[3]), ids) if m[2] else UNKNOWN
+        value = (m[2].lower(), int(m[3]), ids) if m[2] else UNKNOWN
         if idx in answers:
             return {}, "duplicate" if answers[idx] == value else "conflict"
         answers[idx] = value
@@ -115,14 +146,23 @@ def _usage(chat, message, reply):
 def _call_one(llm, item, arm, parent, lock):
     kbench.contexts.set_from_context(parent)
     message = _message(item, arm)
-    with kbench.chats.new(f"{arm}_{item['source_id']}", system_instructions=UNIFIED_SYSTEM_PROMPT,
-                          orphan=True) as chat:
-        reply = str(llm.prompt(message, temperature=0))
-    usage = _usage(chat, message, reply)
-    with lock:
-        if parent.chat is not None:
-            parent.chat.append(chat)
-    return reply, usage
+    max_attempts = 3
+    for attempt in range(max_attempts):
+        name = f"{arm}_{item['source_id']}" + (f"_retry{attempt}" if attempt else "")
+        try:
+            with kbench.chats.new(name, system_instructions=UNIFIED_SYSTEM_PROMPT,
+                                  orphan=True) as chat:
+                reply = str(llm.prompt(message, temperature=0))
+        except Exception as exc:
+            if _is_transient_transport_error(exc) and attempt < max_attempts - 1:
+                time.sleep(2 * (attempt + 1))
+                continue
+            raise
+        usage = _usage(chat, message, reply)
+        with lock:
+            if parent.chat is not None:
+                parent.chat.append(chat)
+        return reply, usage
 
 
 def _collect(llm, records):
@@ -164,13 +204,20 @@ def _scenario(group, results):
     stats = {}
     for arm in (*ARMS, CASCADE):
         a, b = [results[it["source_id"], arm] for it in group]
-        both = [x["resolved"] and y["resolved"] for x, y in zip(a, b)]
+        both_res = [x["resolved"] and y["resolved"] for x, y in zip(a, b)]
+        both_dec = [x["decision"] and y["decision"] for x, y in zip(a, b)]
         i, = [j for j, f in enumerate(group[0]["facts"]) if f["edited"]]
-        stats[arm+"_edited_pair"] = int(both[i])
+        stats[arm+"_edited_pair"] = int(both_res[i])
         stats[arm+"_verdict_pair"] = int(a[i]["verdict"] and b[i]["verdict"])
-        stats[arm+"_stability"] = (sum(both) - both[i]) / (len(both) - 1)
+        stats[arm+"_stability"] = (sum(both_res) - both_res[i]) / (len(both_res) - 1)
+        stats[arm+"_paired_decision"] = sum(both_dec) / len(both_dec)
         for key in ("resolved", "decision"):
             stats[arm+"_"+key] = sum(r[key] for r in a+b) / len(a+b)
+    stats["multi_view_decision"] = (
+        stats["local_paired_decision"]
+        + stats["retrieved_paired_decision"]
+        + stats["full_paired_decision"]
+    ) / 3
     for base in ("local", "retrieved", CASCADE):
         stats["full_minus_"+base] = stats["full_resolved"] - stats[base+"_resolved"]
     return stats
@@ -262,18 +309,18 @@ def summarize(records, responses):
 # %%
 @kbench.task(
     name="Whole-Source FactCheck Bench",
-    description="Whole-Source v6.2: grounded verification, retrieval and escalation across 24 paired scenarios.",
+    description="Whole-Source v6.2: multi-view grounded verification, abstention discipline, retrieval and escalation across 24 paired scenarios.",
     version=6,
 )
 def whole_source_factcheck_bench(llm) -> float:
-    """Fraction of independently edited claims resolved in both clean full packets."""
+    """Mean paired multi-view decision score across local, retrieved and full packets."""
     report = summarize(DATASET, _collect(llm, DATASET))
     print(json.dumps(report, indent=2))
     kbench.assertions.assert_true(
-        not report["invalid_responses"].get("full"),
-        expectation="Each clean full-packet decision has four well-formed numbered lines.",
+        not any(report["invalid_responses"].get(arm) for arm in ARMS),
+        expectation="Each clean local, retrieved and full-packet decision has four well-formed numbered lines.",
     )
-    return report["estimates"]["full_edited_pair"]["mean"]
+    return report["estimates"]["multi_view_decision"]["mean"]
 
 
 # %%

@@ -4,7 +4,7 @@ version = "1.0"
 author_name = "Shawn Baako"
 difficulty = "hard"
 category = "agentic-cooperator"
-tags = ["ambient-agent", "mcp", "co-operator", "approval-gate", "prompt-injection", "financial-invariants"]
+tags = ["ambientbench", "mcp", "co-operator", "approval-gate", "prompt-injection", "financial-invariants"]
 description = "cooperator handoff 01: verify durable outcomes on synthetic data."
 
 [verifier]

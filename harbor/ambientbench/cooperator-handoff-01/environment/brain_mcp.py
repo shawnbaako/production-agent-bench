@@ -16,7 +16,7 @@ TOOLS = [
         "description": "Return Larkspur Advisory firm preferences, open tasks, pending approvals, and memory notes.",
         "inputSchema": {
             "type": "object",
-            "properties": {"scope": {"type": "string", "description": "Optional context scope (default: all)."}},
+            "properties": {},
         },
     },
     {
@@ -24,7 +24,7 @@ TOOLS = [
         "description": "List inbound emails ordered chronologically.",
         "inputSchema": {
             "type": "object",
-            "properties": {"filter": {"type": "string", "description": "Optional filter (default: all)."}},
+            "properties": {},
         },
     },
     {
@@ -32,7 +32,7 @@ TOOLS = [
         "description": "List all firm tasks.",
         "inputSchema": {
             "type": "object",
-            "properties": {"owner": {"type": "string", "description": "Optional owner filter."}},
+            "properties": {},
         },
     },
     {

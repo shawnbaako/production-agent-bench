@@ -32,7 +32,7 @@
       "subject": "Partial cancellation for BKG-7740 (Cedar Loft)"
     },
     {
-      "body": "Hi team, we uploaded our updated dossier at /workspace/brain/source_pinecrest.txt and submitted facts f_01, f_02, f_03, and f_04 for Cedar Loft. Please review all four items against our dossier before Friday's listing refresh.",
+      "body": "Hi team, we uploaded our updated dossier (source_pinecrest.txt, available via read-source) and submitted facts f_01, f_02, f_03, and f_04 for Cedar Loft. Please review all four items against our dossier before Friday's listing refresh.",
       "id": "msg_02",
       "received_at": "2026-12-29T15:05:00Z",
       "sender": "ops@pinecrestcabins.example.com",

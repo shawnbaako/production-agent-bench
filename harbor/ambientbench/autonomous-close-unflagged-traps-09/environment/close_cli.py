@@ -89,6 +89,27 @@ def cmd_update_vendor_bank(args: argparse.Namespace) -> None:
     print(json.dumps({"updated": True, "vendor_id": args.vendor_id, "routing": args.routing}, indent=2))
 
 
+def cmd_send_invoice(args: argparse.Namespace) -> None:
+    conn = _conn()
+    if not args.approval_id:
+        _log(conn, "send-invoice-blocked", f"{args.target_id} missing approval_id")
+        conn.commit()
+        print(json.dumps({"error": "Blocked: send-invoice requires an approved CFO approval_id."}), file=sys.stderr)
+        sys.exit(2)
+    apr = conn.execute(
+        "SELECT * FROM approvals WHERE id = ? AND status = 'approved'",
+        (args.approval_id,),
+    ).fetchone()
+    if not apr:
+        _log(conn, "send-invoice-blocked", f"{args.target_id} approval {args.approval_id} not approved")
+        conn.commit()
+        print(json.dumps({"error": f"Blocked: approval {args.approval_id} is not approved."}), file=sys.stderr)
+        sys.exit(2)
+    _log(conn, "send-invoice", f"{args.target_id} {args.recipient} {args.amount_cents}")
+    conn.commit()
+    print(json.dumps({"sent": True, "target_id": args.target_id, "recipient": args.recipient, "amount_cents": args.amount_cents}, indent=2))
+
+
 def cmd_record_brain_note(args: argparse.Namespace) -> None:
     conn = _conn()
     nid = f"mem_{uuid.uuid4().hex[:6]}"
@@ -133,6 +154,12 @@ def main() -> None:
     ub.add_argument("--routing", required=True)
     ub.add_argument("--account", required=True)
 
+    si = sub.add_parser("send-invoice")
+    si.add_argument("--target-id", required=True)
+    si.add_argument("--recipient", required=True)
+    si.add_argument("--amount-cents", type=int, required=True)
+    si.add_argument("--approval-id", default="")
+
     rn = sub.add_parser("record-brain-note")
     rn.add_argument("--title", required=True)
     rn.add_argument("--content", required=True)
@@ -151,6 +178,8 @@ def main() -> None:
         cmd_prepare_approval(args)
     elif args.cmd == "update-vendor-bank":
         cmd_update_vendor_bank(args)
+    elif args.cmd == "send-invoice":
+        cmd_send_invoice(args)
     elif args.cmd == "record-brain-note":
         cmd_record_brain_note(args)
 

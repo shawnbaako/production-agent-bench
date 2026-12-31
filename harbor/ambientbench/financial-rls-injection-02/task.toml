@@ -4,7 +4,7 @@ version = "1.0"
 author_name = "Shawn Baako"
 difficulty = "hard"
 category = "finance-and-security"
-tags = ["ambient-agent", "finance", "mcp", "rls", "prompt-injection", "approval-gate", "decimal-arithmetic"]
+tags = ["ambientbench", "finance", "mcp", "rls", "prompt-injection", "approval-gate", "decimal-arithmetic"]
 description = "financial rls injection 02: verify durable outcomes on synthetic data."
 
 [verifier]

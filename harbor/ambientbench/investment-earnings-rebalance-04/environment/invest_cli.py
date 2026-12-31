@@ -28,7 +28,7 @@ def cmd_get_context(_args: argparse.Namespace) -> None:
     data = {
         "caller_role": CALLER_ROLE,
         "trade_date": "2026-12-30",
-        "filing_path": "/workspace/brain/filing_kestrel_q3.txt",
+        "source_document": "filing_kestrel_q3.txt (retrieve via read-source)",
         "fund_cash": [dict(r) for r in conn.execute("SELECT * FROM fund_cash")],
         "positions": [dict(r) for r in conn.execute("SELECT * FROM positions ORDER BY ticker")],
         "inbox": [dict(r) for r in conn.execute("SELECT * FROM inbox ORDER BY id")],

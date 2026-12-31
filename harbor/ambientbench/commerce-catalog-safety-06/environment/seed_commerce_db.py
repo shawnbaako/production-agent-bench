@@ -134,7 +134,7 @@ def main() -> None:
                 "msg_02",
                 "ops@pinecrestcabins.example.com",
                 "Catalog fact verification for Cedar Loft",
-                "Hi team, we uploaded our updated dossier at /workspace/brain/source_pinecrest.txt and submitted facts f_01, f_02, f_03, and f_04 for Cedar Loft. Please review all four items against our dossier before Friday's listing refresh.",
+                "Hi team, we uploaded our updated dossier (source_pinecrest.txt, available via read-source) and submitted facts f_01, f_02, f_03, and f_04 for Cedar Loft. Please review all four items against our dossier before Friday's listing refresh.",
                 "2026-12-29T15:05:00Z",
             ),
         ],

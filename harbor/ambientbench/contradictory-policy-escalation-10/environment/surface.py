@@ -89,11 +89,13 @@ def serve(cli,tools,source,name):
             if not isinstance(r,dict) or r.get('jsonrpc')!='2.0' or not isinstance(r.get('method'),str):
                 raise ValueError('Invalid Request')
             method, rid = r['method'],r.get('id')
-            p = r.get('params',{})
-            if rid is None:
+            p = {} if r.get('params') is None else r.get('params')
+            if 'id' not in r:
                 if method=='notifications/initialized' and initialized:
                     ready = True
                 continue
+            if rid is None:
+                raise ValueError('Non-null id required')
             if not isinstance(p,dict):
                 raise ValueError('Object params required')
             if method=='initialize':

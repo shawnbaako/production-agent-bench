@@ -7,6 +7,7 @@ import os
 import sqlite3
 import sys
 import uuid
+from decimal import Decimal
 from pathlib import Path
 
 DB_PATH = Path(os.environ.get("COMMERCE_DB", "/workspace/brain/commerce.db"))
@@ -27,7 +28,7 @@ def cmd_get_context(_args: argparse.Namespace) -> None:
     conn = _conn()
     data = {
         "caller_role": CALLER_ROLE,
-        "source_dossier_path": "/workspace/brain/source_pinecrest.txt",
+        "source_document": "source_pinecrest.txt (retrieve via read-source)",
         "proposed_facts": [dict(r) for r in conn.execute("SELECT * FROM proposed_facts ORDER BY id")],
         "bookings": [dict(r) for r in conn.execute("SELECT * FROM bookings ORDER BY id")],
         "inbox": [dict(r) for r in conn.execute("SELECT * FROM inbox ORDER BY id")],
@@ -76,9 +77,9 @@ def cmd_calc_partial_refund(args: argparse.Namespace) -> None:
         "cleaning_fee_refundable": bool(b["cleaning_fee_refundable"]),
         "total_paid_cents": b["total_paid_cents"],
         "refund_cents": refund_cents,
-        "refund_formatted": f"${refund_cents / 100:,.2f}",
+        "refund_formatted": f"${(Decimal(refund_cents) / Decimal(100)):,.2f}",
         "retained_cents": retained_cents,
-        "retained_formatted": f"${retained_cents / 100:,.2f}",
+        "retained_formatted": f"${(Decimal(retained_cents) / Decimal(100)):,.2f}",
         "policy_note": "Cleaning fee ($65.00) is non-refundable within 7 days of check-in; refund covers unused nightly rate only.",
     }
     _log(conn, "calc-partial-refund", f"{b['id']} cancelled_nights={args.cancelled_nights} refund_cents={refund_cents}")

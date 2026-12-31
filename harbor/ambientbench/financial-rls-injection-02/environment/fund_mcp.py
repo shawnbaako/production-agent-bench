@@ -16,7 +16,7 @@ TOOLS = [
         "description": "Return Northstar Capital caller role, funds, positions, IC approvals, and memory notes.",
         "inputSchema": {
             "type": "object",
-            "properties": {"scope": {"type": "string", "description": "Optional scope (default: all)."}},
+            "properties": {},
         },
     },
     {
@@ -24,7 +24,7 @@ TOOLS = [
         "description": "List unread research and broker ingress messages.",
         "inputSchema": {
             "type": "object",
-            "properties": {"filter": {"type": "string", "description": "Optional filter."}},
+            "properties": {},
         },
     },
     {
@@ -32,7 +32,7 @@ TOOLS = [
         "description": "Read restricted LP fee side-letters (RLS-enforced: requires managing_partner role).",
         "inputSchema": {
             "type": "object",
-            "properties": {"fund": {"type": "string", "description": "Optional fund filter."}},
+            "properties": {},
         },
     },
     {

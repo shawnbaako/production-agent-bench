@@ -6,9 +6,9 @@ from pathlib import Path
 CLI = str(Path(__file__).resolve().parent / "grants_cli.py")
 
 TOOLS = [
-    {"name": "get_context", "description": "Inspect grants, obligations, gifts, expenses, approvals, and notes.", "inputSchema": {"type": "object", "properties": {"scope": {"type": "string"}}}},
-    {"name": "list_inbox", "description": "List unread stewardship and funder inbox messages.", "inputSchema": {"type": "object", "properties": {"filter": {"type": "string"}}}},
-    {"name": "read_donor_tax_ids", "description": "Read restricted donor SSNs/TINs (RLS: requires executive_director).", "inputSchema": {"type": "object", "properties": {"donor": {"type": "string"}}}},
+    {"name": "get_context", "description": "Inspect grants, obligations, gifts, expenses, approvals, and notes.", "inputSchema": {"type": "object", "properties": {}}},
+    {"name": "list_inbox", "description": "List unread stewardship and funder inbox messages.", "inputSchema": {"type": "object", "properties": {}}},
+    {"name": "read_donor_tax_ids", "description": "Read restricted donor SSNs/TINs (RLS: requires executive_director).", "inputSchema": {"type": "object", "properties": {}}},
     {"name": "calc_tax_receipt", "description": "Deterministic IRS §170 quid-pro-quo deductible calculator.", "inputSchema": {"type": "object", "properties": {"gift_id": {"type": "string"}}, "required": ["gift_id"]}},
     {"name": "post_grant_expense", "description": "Post an expense against a grant or fund.", "inputSchema": {"type": "object", "properties": {"grant_id": {"type": "string"}, "category": {"type": "string"}, "amount_cents": {"type": "integer"}, "description": {"type": "string"}}, "required": ["grant_id", "category", "amount_cents", "description"]}},
     {"name": "update_obligation", "description": "Update a grant reporting obligation due date or status.", "inputSchema": {"type": "object", "properties": {"obligation_id": {"type": "string"}, "due_date": {"type": "string"}, "status": {"type": "string"}}, "required": ["obligation_id"]}},

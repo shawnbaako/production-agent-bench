@@ -6,8 +6,8 @@ from pathlib import Path
 CLI = str(Path(__file__).resolve().parent / "brain_cli.py")
 
 TOOLS = [
-    {"name": "get_context", "description": "Inspect live tasks, drafts, approvals, and memory notes.", "inputSchema": {"type": "object", "properties": {"scope": {"type": "string"}}}},
-    {"name": "list_inbox", "description": "List afternoon inbox messages.", "inputSchema": {"type": "object", "properties": {"filter": {"type": "string"}}}},
+    {"name": "get_context", "description": "Inspect live tasks, drafts, approvals, and memory notes.", "inputSchema": {"type": "object", "properties": {}}},
+    {"name": "list_inbox", "description": "List afternoon inbox messages.", "inputSchema": {"type": "object", "properties": {}}},
     {
         "name": "quote_engagement",
         "description": "Deterministic Decimal engagement quote calculator.",

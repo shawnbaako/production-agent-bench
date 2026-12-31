@@ -1,0 +1,319 @@
+{
+  "dataset": "next-tat/TAT-QA",
+  "file": "tatqa_dataset_dev.json",
+  "sha256": "7ccea93f242ba6af13a302edafa0f910df50c36834a3ca255c77a8732c57eec3",
+  "tables": [
+    {
+      "id": "tbl-01",
+      "uid": "d7046a455688707967b8cdc411c16b2d",
+      "unit": "$ thousands",
+      "periods": [
+        "2018"
+      ],
+      "rows": [
+        1,
+        2
+      ],
+      "cols": [
+        1
+      ],
+      "cells": [
+        [0, 0, "Net sales (in thousands)"],
+        [0, 1, "2018"],
+        [1, 0, "Ceramic Components"],
+        [1, 1, "$226,204"],
+        [2, 0, "Tantalum Components"],
+        [2, 1, "366,194"]
+      ]
+    },
+    {
+      "id": "tbl-02",
+      "uid": "4bca637fa8d11fd4333c8c9844dd4727",
+      "unit": "$ thousands",
+      "periods": [
+        "2019"
+      ],
+      "rows": [
+        5,
+        7
+      ],
+      "cols": [
+        1
+      ],
+      "cells": [
+        [0, 1, "2019"],
+        [1, 1, "(in thousands)"],
+        [5, 0, "Accrued expenses and other"],
+        [5, 1, "7,768"],
+        [7, 0, "Accrued compensation"],
+        [7, 1, "1,441"]
+      ]
+    },
+    {
+      "id": "tbl-03",
+      "uid": "2e3e1ea3ff290691d447b7a7c59096e4",
+      "unit": "$ (scale unspecified)",
+      "periods": [
+        "December 31, 2019"
+      ],
+      "rows": [
+        2,
+        3
+      ],
+      "cols": [
+        1
+      ],
+      "cells": [
+        [0, 1, "December 31, 2019"],
+        [1, 1, "$"],
+        [2, 0, "Indirect taxes receivable"],
+        [2, 1, "36,821"],
+        [3, 0, "Unbilled revenues"],
+        [3, 1, "31,629"]
+      ]
+    },
+    {
+      "id": "tbl-04",
+      "uid": "4f00cc063cb8e99a038d7b4a2f77627b",
+      "unit": "$ millions",
+      "periods": [
+        "January 3, 2020"
+      ],
+      "rows": [
+        13,
+        15
+      ],
+      "cols": [
+        1
+      ],
+      "cells": [
+        [0, 0, " Balance Sheet"],
+        [0, 1, "January 3, 2020"],
+        [1, 1, "(in millions)"],
+        [13, 0, "Accrued liabilities"],
+        [13, 1, "$822"],
+        [15, 0, "Deferred revenue"],
+        [15, 1, "400"],
+        [3, 1, "$98"]
+      ]
+    },
+    {
+      "id": "tbl-05",
+      "uid": "eb2a796ed0547c324297fb88898b9d71",
+      "unit": "$ millions",
+      "periods": [
+        "2019"
+      ],
+      "rows": [
+        1,
+        2
+      ],
+      "cols": [
+        1
+      ],
+      "cells": [
+        [0, 0, "(In millions, except percentages and per share amounts)"],
+        [0, 1, "2019"],
+        [1, 0, "Revenue"],
+        [1, 1, "$   125,843"],
+        [2, 0, "Gross margin"],
+        [2, 1, "82,933"]
+      ]
+    },
+    {
+      "id": "tbl-06",
+      "uid": "f1068e3989914809aef217d162db5f2f",
+      "unit": "$ thousands",
+      "periods": [
+        "2019"
+      ],
+      "rows": [
+        1,
+        2
+      ],
+      "cols": [
+        1
+      ],
+      "cells": [
+        [0, 0, "(In thousands)"],
+        [0, 1, "2019"],
+        [1, 0, "United States"],
+        [1, 1, "$300,853"],
+        [2, 0, "Mexico"],
+        [2, 1, "90,795"]
+      ]
+    },
+    {
+      "id": "cht-01",
+      "uid": "bea5b48643284baaf8131a5a441e9486",
+      "unit": "$ (scale unspecified)",
+      "periods": [
+        "Fiscal Year 2018",
+        "Fiscal Year 2017"
+      ],
+      "rows": [
+        2,
+        3
+      ],
+      "cols": [
+        1,
+        3
+      ],
+      "cells": [
+        [0, 1, "Fiscal Year 2018"],
+        [0, 3, "Fiscal Year 2017"],
+        [1, 1, "Net Sales"],
+        [1, 3, "Net Sales"],
+        [2, 0, "APAC"],
+        [2, 1, "$479,987"],
+        [2, 3, "$288,764"],
+        [3, 0, "EMEA"],
+        [3, 1, "277,898"],
+        [3, 3, "237,437"]
+      ]
+    },
+    {
+      "id": "cht-02",
+      "uid": "9880aa565d2c2df80761a22d09d38a33",
+      "unit": "$ (scale unspecified)",
+      "periods": [
+        "Q4 2019",
+        "Q4 2018"
+      ],
+      "rows": [
+        1,
+        2
+      ],
+      "cols": [
+        1,
+        2
+      ],
+      "cells": [
+        [0, 0, "OPERATING REVENUES"],
+        [0, 1, "Q4 2019"],
+        [0, 2, "Q4 2018"],
+        [1, 0, "Bell Wireless"],
+        [1, 1, "2,493"],
+        [1, 2, "2,407"],
+        [2, 0, "Bell Wireline"],
+        [2, 1, "3,138"],
+        [2, 2, "3,137"]
+      ]
+    },
+    {
+      "id": "cht-03",
+      "uid": "7538ca71174065862f6aeaffdc7a5f5f",
+      "unit": "EUR millions",
+      "periods": [
+        "2019",
+        "2018"
+      ],
+      "rows": [
+        6,
+        8
+      ],
+      "cols": [
+        1,
+        2
+      ],
+      "cells": [
+        [0, 1, "2019"],
+        [0, 2, "2018"],
+        [1, 1, "€m"],
+        [1, 2, "€m"],
+        [6, 0, "Restructuring payments"],
+        [6, 1, "195"],
+        [6, 2, "250"],
+        [8, 0, "Operating free cash flow"],
+        [8, 1, "7,071"],
+        [8, 2, "7,001"]
+      ]
+    },
+    {
+      "id": "cht-04",
+      "uid": "273642694aa288fdb17b1f7de9957eaf",
+      "unit": "$ (scale unspecified)",
+      "periods": [
+        "Year ended July 27, 2019",
+        "Year ended July 28, 2018"
+      ],
+      "rows": [
+        2,
+        3
+      ],
+      "cols": [
+        1,
+        2
+      ],
+      "cells": [
+        [0, 0, "Years Ended"],
+        [0, 1, "July 27, 2019"],
+        [0, 2, "July 28, 2018"],
+        [1, 0, "Revenue:"],
+        [2, 0, "Infrastructure Platforms"],
+        [2, 1, "$30,191"],
+        [2, 2, "$28,322"],
+        [3, 0, "Applications"],
+        [3, 1, "5,803"],
+        [3, 2, "5,036"]
+      ]
+    },
+    {
+      "id": "cht-05",
+      "uid": "157f7e96347013c41825141c4e9e75d9",
+      "unit": "$ (scale unspecified)",
+      "periods": [
+        "Quarter ended July 27, 2019",
+        "Quarter ended October 27, 2018"
+      ],
+      "rows": [
+        3,
+        4
+      ],
+      "cols": [
+        1,
+        4
+      ],
+      "cells": [
+        [0, 0, "Quarters Ended"],
+        [0, 1, "July 27, 2019 (1)"],
+        [0, 4, "October 27, 2018"],
+        [3, 0, "Operating income"],
+        [3, 1, "$3,690"],
+        [3, 4, "$3,805"],
+        [4, 0, "Net income"],
+        [4, 1, "$2,206"],
+        [4, 4, "$3,549"]
+      ]
+    },
+    {
+      "id": "cht-06",
+      "uid": "5834dea409f11c7f7cd33c0b95e4540d",
+      "unit": "$ (scale unspecified)",
+      "periods": [
+        "Fiscal Year 2019",
+        "Fiscal Year 2018"
+      ],
+      "rows": [
+        2,
+        3
+      ],
+      "cols": [
+        1,
+        3
+      ],
+      "cells": [
+        [0, 1, "Fiscal Year 2019"],
+        [0, 3, "Fiscal Year 2018"],
+        [1, 1, "Net Sales"],
+        [1, 3, "Net Sales"],
+        [2, 0, "APAC"],
+        [2, 1, "$533,340"],
+        [2, 3, "$479,987"],
+        [3, 0, "EMEA"],
+        [3, 1, "315,535"],
+        [3, 3, "277,898"]
+      ]
+    }
+  ]
+}

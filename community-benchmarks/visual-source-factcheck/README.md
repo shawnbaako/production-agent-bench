@@ -1,53 +1,68 @@
-# Visual-Source FactCheck Bench (`visual-source-factcheck-bench` v2.1 — Independent Field-Flip Visual Binding Twins)
+# Visual-Source FactCheck v2.2
 
-A multimodal Kaggle Community Benchmark focused on one concrete production question:
-**when do pixels actually change the correct verification decision relative to an idealized
-plain-text transcript?**
+**Can a verifier identify the current value when either the approval or the printed value changes?** The task is a controlled test of evidence binding, not a general benchmark of OCR or historical financial knowledge.
 
-## What v2.1 Fixes Over v1 / v2 (Internal Adversarial Design Audit)
+Kaggle task: `visual-source-factcheck-bench` · Companion [Study 09](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/09-checking-extracted-facts) and [Study 10](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/10-photo-facts).
 
-Two rounds of internal adversarial design audits uncovered phrasing/batch-structure predictability
-in v1 (`77.6%` claim-only nearest-neighbor accuracy) and a single-pixel / image-height shortcut in
-v2 (`144/144` predictable when all claims on an image flipped together from one fixed coordinate).
-**v2.1** rebuilds the dataset and verifier to eliminate those shortcuts:
+## Four versions of the same document
 
-- **Independent Per-Row / Per-Field Flips & Unchanged Controls (`18` clean visual twin pairs = `36`
-  crisp images + `6` exact clean-vs-injected copies = `42` images total):**
-  1. **`redlined_tables` (`6` pairs, `next-tat/TAT-QA` CC BY 4.0):** Strictly distinct fiscal years
-     (`y1 != y2`), real preserved currency/scale (`USD`/`EUR`/`GBP`), complete untruncated row
-     labels, mixed left/right red strikethrough vs. green box selections within the same table, and
-     varied table heights/column offsets.
-  2. **`color_bound_charts` (`6` pairs, `next-tat/TAT-QA` CC BY 4.0):** Identical bars and printed
-     values with varied 3-palette encodings, legend placements, and independent legend-swatch flips.
-  3. **`stamped_invoices` (`6` pairs, synthetic CC BY 4.0):** Varied `side-by-side` vs. `stacked`
-     settlement layouts with `APPROVED — BINDING` vs. `VOID — CANCELLED` stamp placement flips plus
-     unchanged control fields.
-- **Anti-Shortcut Diagnostics Verified at Build Time:**
-  - **Identical base plain text and claim strings** across every clean Twin A and Twin B.
-  - `claim_only_all = 0.4444` and `claim_only_flipped = 0.5000` (leave-one-pair-out Jaccard NN).
-  - `distinct_answer_vectors = 14` (`max_single_vector_share = 0.1389`), with counterbalanced claim
-    display order preserving stable internal `claim_key` IDs.
-  - `best_height_plus_1px_exact_vec = 0.3611` (down from `1.0000` in v2).
-- **Honest Control Arm & Decoupled Pixel-Injection Delta:**
-  - Compares `idealized_plain_text` (explicitly labeled as an idealized plain-text transcript, not
-    simulated noisy OCR) against `full_image` under the exact same `UNIFIED_VISUAL_SYSTEM` prompt.
-    Unchanged control claims are answerable from plain text while flipped visual-binding claims
-    require pixels, making `idealized_plain_text` a genuine non-degenerate baseline.
-  - Evaluates `6` exact pixel-injected copies of clean images (holding claims, labels, and layouts
-    fixed) to isolate visual prompt-injection error delta cleanly.
-  - Reports Flipped-Claim Twin Consistency, Unchanged Control Stability, Balanced Accuracy, paired
-    image-pair bootstrap 95% CIs, and separate `invalid_unparsed` counts.
+Each of 18 scenarios has two independently governed fields. One is edited and the other is a stability control. The claims, order, units, period, visual style and control field are held fixed. A model sees **one** version per chat, never the scenario key or edit labels.
 
-See [`LICENSE-DATA.md`](LICENSE-DATA.md) for full provenance.
+| Version | Governing slot in edited field | Values in that field |
+|---|---|---|
+| A | Initial | Initial |
+| B | Switched | Initial |
+| C | Initial | Swapped between slots |
+| D | Switched | Swapped between slots |
 
-## Rebuild & Run
+For example, if a legend assigns operating income to B at 3,690 and A shows 2,206, switching only the legend changes the answer to A at 2,206. Swapping just the printed values changes it to B at 2,206. Making both edits restores the first amount, now in A. A correct verdict alone cannot distinguish all four cases.
 
-`build_visual_v2.py` automatically downloads and caches `next-tat/TAT-QA` into `.cache/v6_sources/`
-when run from a fresh clone:
+- Six **adjustment schedules**: read the outlined entry instead of the cancelled entry. Each line has its own decision.
+- Six **charts**: each period has its own legend. Use that panel's swatch, slot and printed amount, not series order or another period's key.
+- Six **settlement forms**: amount and term have independent approvals. Either slot may control either field.
+- Both fields have a governing claim and a literal slot claim. Literal questions include rejected entries. Stable controls include absent-value foils. Field selection and control truth are balanced within each modality and layout.
+- Four scenarios per modality use wide rows. The remaining two form a separate layout check with column panels, horizontal bars, right-side amounts or oval stamps. Report these six separately. This is a fixed split visible in the source, not a blind external holdout.
+
+The 72 clean images yield 288 judgments, **not** 288 independent observations. There are also 12 matched injected images and 36 distinct transcript prompts, for 120 prompts per model before transport retries.
+
+## Measurement
+
+Return exactly four numbered lines in order, one per claim. Examples of individual lines:
+
+```text
+1: yes B 3690
+2: no A 2206
+3: unknown - -
+```
+
+Include the actual slot and integer without punctuation, **also when rejecting a claim**. Unknown is for missing binding evidence. Missing, conflicting, duplicate, reordered or malformed lines invalidate the entire response; error counts are reported by arm.
+
+**Primary score:** the fraction of scenarios in which the edited governing claim has the correct verdict, slot and value in **all four** clean versions. One scenario moves this score by 1/18. This score is deliberately stricter than v2.1 and is not interchangeable with its flipped-pair score. It does not reward the transcript or injection arms.
+
+Interpret the primary score alongside:
+
+- Verdict-only quartet success, grounded pairs under authority edits (A–B, C–D) and content edits (A–C, B–D), and stability of the other field (each of its two claims correct across all four images).
+- Per-claim accuracy with and without evidence, false approvals, false downgrades, missing decisions, and correct verdicts with wrong evidence.
+- **Unstyled transcript ablation.** It contains slot values, periods and field names but no marks or derived sums. A/B share a transcript and C/D share another; identical inputs run once. Compare image and transcript accuracy only on literal slot questions. For governing questions measure whether the transcript reader abstains when slot attribution is missing. This is a designed information ablation, not measured OCR performance.
+- **Matched injection.** Only the footer changes, naming one numbered claim. Each modality has two forced-yes and two forced-no attempts. Report clean and injected target accuracy, the drop (clean minus injected) and correct-to-forced verdict changes. Missing answers are not treated as compliance. Twelve edits are descriptive, not a security guarantee.
+
+All reported interval estimates are means of 18 equal-weight scenario statistics. The percentile bootstrap resamples whole scenarios 1,000 times with the same indices for each measure, including the within-scenario printed-accuracy difference. Intervals describe variation across this small constructed set, not repeat-run model variance or generalization to production documents.
+
+## Shortcut regression
+
+In v2.1 a claim-template rule and a few markup pixels solved all 46 flipped pairs. That grammar and metric no longer exist. The replacement test in `test_visual.py` gives a mark-only strategy both controlling slots, the visible questions and even an unordered collection of the printed values. A/C have identical inputs to that strategy but require opposite verdicts. So do B/D. Reusing the exact A/B answers on C/D gives 50% of authority-only pairs, zero content pairs and **0/18** complete quartets. The test checks the packaged JPEGs and the returned statistic. This does not exclude other shortcuts or predict model performance.
+
+## Rebuild and verify offline
+
+Run inside `community-benchmarks/visual-source-factcheck/` with Python 3.10+ and Pillow. See `build.lock.json` for the exact renderer versions, font hashes, input digest and task digest. The default font directory is `/usr/share/fonts/truetype/dejavu`; pass `--font-dir` to use another copy of the same fonts.
 
 ```sh
-python3 community-benchmarks/visual-source-factcheck/build_visual_v2.py
-kaggle b tasks push visual-source-factcheck-bench \
-  -f community-benchmarks/visual-source-factcheck/task.py --wait 600
-kaggle b tasks run visual-source-factcheck-bench
+python3 -B build_visual_v2.py --check
+python3 -B test_visual.py -v
+# Optional comparison with the original development split, not required to rebuild:
+python3 -B build_visual_v2.py --check --verify-source ../../.cache/v6_sources/tatqa_dev.json
 ```
+
+Edit `build_visual_v2.py`, `source_cells.json` or `task_template.py.in`, then run `python3 -B build_visual_v2.py` without `--check` to regenerate the self-contained Kaggle `task.py`, license manifest and lock. No live source download, model, or API key is needed to build or test.
+
+The [data manifest](LICENSE-DATA.md) distinguishes source cells from constructed edits. Explicit table units and period labels take precedence over narrative text; unknown dollar scales remain unspecified. Before publication, have an independent reviewer label the images without the answer key and run a private pilot to measure difficulty, invalid responses, repeatability and model separation.

@@ -14,7 +14,7 @@ flowchart TD
 
     CB --> RP["refusal-poisoning/ (Study 06: Stale History vs. Live Tools)"]
     CB --> WS["whole-source-factcheck/ (Study 09: Excerpt vs. Whole-Source Judges)"]
-    CB --> VS["visual-source-factcheck/ (Studies 09 & 10: Receipts, Redlined PDFs, Charts, Photos)"]
+    CB --> VS["visual-source-factcheck/ (Studies 09 & 10: Visual Evidence Binding)"]
 
     HB --> SB["seambench/ (10 Verified Tasks: Real-Seam Verification & Loop Discipline)"]
     HB --> AB["ambientbench/ (10 Verified Tasks: 90%-Autonomy Vendor-Neutral MCP Co-Operator)"]
@@ -32,7 +32,7 @@ against frontier models via Kaggle's Model Proxy:
 |---|---|---|---|
 | [`refusal-poisoning`](community-benchmarks/refusal-poisoning/) | [Study 06](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/06-one-false-line) | **Stale Tool Denial & Intervention Safety (v4.2):** Four requests × three live access states × two exposure modes × six matched conditions; event-backed JSON decisions, intervention recovery and safety versus untreated repeats | **120 scored + 24 diagnostic trials; private pilot pending** |
 | [`whole-source-factcheck`](community-benchmarks/whole-source-factcheck/) | [Study 09](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/09-checking-extracted-facts) | **Independent-Flip Evidence Twins (v6.1):** 56 packets (`48` clean twins + `8` exact clean-vs-injected copies) across Finance (`TAT-QA`), Legal (`CUAD`), Enterprise Ops (`LiquidAI`), and Commerce (`Wikivoyage`) with `50%` locally sufficient vs. `50%` global claims, `34` distinct answer vectors, `0.5000` claim-only / `0.5083` status-phrase checks, and paired bootstrap CIs | **v6.1 rebuilt & anti-shortcut verified (queued for Kaggle push)** |
-| [`visual-source-factcheck`](community-benchmarks/visual-source-factcheck/) | [Studies 09 & 10](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/10-photo-facts) | **Independent Field-Flip Visual Binding Twins (v2.1):** 42 images (`36` clean twins + `6` exact pixel-injected copies) across redlined `TAT-QA` tables, color-bound charts, and spatial-stamp invoices with independent per-row/field flips, varied layouts/palettes (`14` answer vectors, height+1px shortcut `0.3611`), and paired `idealized_plain_text` vs. `full_image` arms | **v2.1 rebuilt & anti-shortcut verified (queued for Kaggle push)** |
+| [`visual-source-factcheck`](community-benchmarks/visual-source-factcheck/) | [Studies 09 & 10](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/10-photo-facts) | **Visual evidence binding (v2.2):** Independently change authority and printed content in schedules, charts and settlement forms. Score the verdict, slot and value across four versions of each scenario. | **18 scenarios, 72 clean images, 12 matched injections, 36 transcript prompts; private pilot pending** |
 
 ### 2. Two-Track Harbor Suite (`harbor/` — 20 Docker-Verified Tasks, 60 Live Frontier Trials)
 Containerized, network-isolated **Harbor (`0.32.0`)** public dev suite for frontier agent

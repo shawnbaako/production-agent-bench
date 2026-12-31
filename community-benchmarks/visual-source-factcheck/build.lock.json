@@ -1,0 +1,13 @@
+{
+  "fonts": {
+    "DejaVuSans-Bold.ttf": "5c1247acef7f2b8522a31742c76d6adcb5569bacc0be7ceaa4dc39dd252ce895",
+    "DejaVuSans.ttf": "ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280"
+  },
+  "freetype": "2.13.2",
+  "jpeg": "8.0",
+  "pillow": "10.2.0",
+  "seed": 22061,
+  "source_cells": "51065eefad7f6d0ec1edfabadee4a3f49a50ed321da261ed8e16b568a6f4fa37",
+  "task_sha256": "c3a5c58c0e3d9d15da828fab37549c773851ebb156983d95d76413e3afdd18b2",
+  "zlib": "1.3"
+}

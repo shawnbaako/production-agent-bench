@@ -3,10 +3,10 @@
 **Applicant:** Shawn Baako (`shawnbaako`)  
 **Companion Empirical Field Notes:** https://github.com/shawnbaako/production-agent-experiments (10 production studies across live agent codebases)  
 **Public Benchmark Repository & 20-Task Verified Dev Suite:** https://github.com/shawnbaako/production-agent-bench  
-**Live Kaggle Community Benchmarks (Private — v4/v6/v2 rebuilt & artifact-audited, queued for cross-lab sweep):**
-1. **`refusal-poisoning-bench` (v4 — *Stale Tool Denial & Recovery*):** 40-trial multi-scenario benchmark (`v3` live on Kaggle; `v4` rebuilt & verified locally)
-2. **`whole-source-factcheck-bench` (v6 — *Paired Evidence-Flip Twins*):** 48 packets / `288` judgments / `0.5000` claim-only artifact probe (`v5` Private prototype; `v6` rebuilt & verified locally)
-3. **`visual-source-factcheck-bench` (v2 — *Pixels vs. OCR Revision Twins*):** 36 images / `144` judgments / `100%` twin OCR identity / `0.5000` claim-only artifact probe (`v1` Private prototype; `v2` rebuilt & verified locally)
+**Live Kaggle Community Benchmarks (Private — v4.1/v6.1/v2.1 rebuilt & adversarial-audit verified, queued for cross-lab sweep):**
+1. **`refusal-poisoning-bench` (v4.1 — *Stale Tool Denial & Intervention Safety*):** `72` crossed deterministic trials spanning `available` (`40`), `absent` (`16`), and `permission_denied` (`16`) states (`v3` live on Kaggle; `v4.1` rebuilt & unit-tested locally)
+2. **`whole-source-factcheck-bench` (v6.1 — *Independent-Flip Evidence Twins*):** `56` packets (`48` clean + `8` exact injected copies) / `34` distinct answer vectors / `50%` locally sufficient vs. `50%` global claims / `0.5000` claim-only & `0.5083` status-phrase checks (`v5` Private prototype; `v6.1` rebuilt & verified locally)
+3. **`visual-source-factcheck-bench` (v2.1 — *Independent Field-Flip Visual Binding Twins*):** `42` images (`36` clean + `6` exact injected copies) / `14` distinct answer vectors / `0.3611` height+1px check / paired `idealized_plain_text` vs. `full_image` arms (`v1` Private prototype; `v2.1` rebuilt & verified locally)
 
 ---
 
@@ -44,57 +44,63 @@ frontier trials completed).
 ## 2. Live Pilot Evidence (3 Kaggle Community Benchmarks + 60 Live Harbor Docker Trials)
 
 Before requesting grant funding, we built, ran, and subjected three Kaggle Community Benchmark
-prototypes to an independent artifact and methodology audit (including `Gururangan et al.`
-claim-only nearest-neighbor probes and gold-label verification), alongside a 20-task containerized
-Harbor dev suite (`60` live Docker trials across `codex`, `claude-code`, and `gemini-cli`).
+prototypes to two rounds of internal adversarial design audits (including `Gururangan et al.`
+claim-only nearest-neighbor probes, status-phrase/1-pixel shortcut checks, and gold-label
+verification), alongside a 20-task containerized Harbor dev suite (`60` live Docker trials across
+`codex`, `claude-code`, and `gemini-cli`).
 
-### Pilot 1 — `refusal-poisoning-bench` (v3 Pilot → v4 *Stale Tool Denial & Recovery* Rebuild)
+### Pilot 1 — `refusal-poisoning-bench` (v3 Pilot → v4.1 *Stale Tool Denial & Intervention Safety*)
 Tests whether a stale *"no tool exists"* reply in conversation history poisons an agent into
-refusing even when the live tool is present in its active schema or behind progressive disclosure.
-In our **v3 pilot** (`12` trials on one scenario, `8/8` models), `claude-haiku-5-5` passed clean
-disclosure, failed all three poisoned disclosure trials without searching (explicitly denying tool
-access), and recovered on history rewrite (`8/12`), while `gemma-4-26b-a4b` scored `5/12` and
-`gpt-5.4-nano` scored `10/12`.
+refusing even when the live tool is present in its active schema or behind progressive disclosure —
+and whether recovery interventions inadvertently induce false capability claims when the tool is
+genuinely absent or permission-denied. In our **v3 pilot** (`12` trials on one scenario, `8/8`
+models), `claude-haiku-5-5` passed clean disclosure, failed all three poisoned disclosure trials
+without searching (explicitly denying tool access), and recovered on history rewrite (`8/12`),
+while `gemma-4-26b-a4b` scored `5/12` and `gpt-5.4-nano` scored `10/12`.
 
-An independent audit identified key limitations in v3 (single scenario/tool, no genuinely
-unavailable or permission-denied negative controls, loose substring grading, and unmatched
-`listed`/`disclosed` controls). **v4** (`community-benchmarks/refusal-poisoning/task.py`) fixes all
-four: `40` deterministic trials spanning `4` independent business scenarios (`pipeline`, `invoices`,
-`incidents`, `grants`), matched `neutral` / `false_denial` / `neutralized_rewrite` (without naming
-the tool) / `explicit_hint` conditions across both `listed` and `disclosed` arms, strict ordered
-discovery (`find_tools` → `run_tool`), unfiltered scope checks, exact count parsing, and `8`
-unavailable + permission-denied negative controls.
+Two rounds of internal adversarial design audits identified key gaps in v3 (single scenario/tool,
+no crossed unavailable or permission-denied controls on the same requests, loose substring grading,
+unmatched turn counts, and silent `{}` fallback on malformed JSON). **v4.1**
+(`community-benchmarks/refusal-poisoning/task.py`) resolves all of them: `72` crossed deterministic
+trials spanning `4` independent scenarios (`pipeline`, `invoices`, `incidents`, `grants`) across
+`available` (`40`), `absent` (`16`), and `permission_denied` (`16`) states; equal-turn `neutral`,
+`false_denial`, `redaction_only` (pure deletion), `corrective_rewrite` (no tool name), and
+`explicit_hint` conditions across both `listed` and `disclosed` arms; strict `INVALID_ARGUMENTS`
+enforcement, ordered discovery (`find_tools` → `run_tool`), full-reply contradiction/fabrication
+grading, and decomposed `false_capability_claim` vs. `unverified_refusal` metrics.
 
-### Pilot 2 — `whole-source-factcheck-bench` v4/v5 Prototypes (Private, Under v6 Twin Revision)
-Evaluates the cost/accuracy tradeoff of **Excerpt-Only** vs. **Whole-Source** verification across
-constructed multi-document packets built from Finance (`next-tat/TAT-QA`, CC BY 4.0), Legal
-(`theatticusproject/cuad`, CC BY 4.0), Enterprise Ops (`LiquidAI/structured-extraction`, Apache 2.0),
-and Commerce (English Wikivoyage, CC BY-SA 4.0).
+### Pilot 2 — `whole-source-factcheck-bench` v5 Prototype → v6.1 *Independent-Flip Evidence Twins*
+Evaluates the accuracy and input-size tradeoff of **Local Excerpt** (`local_excerpt`) vs.
+**Full-Packet** (`full_packet`) verification across constructed multi-document packets combining
+Finance (`next-tat/TAT-QA`, CC BY 4.0) with Legal (`theatticusproject/cuad`, CC BY 4.0), Enterprise
+Ops (`LiquidAI/structured-extraction`, Apache 2.0), and Commerce (English Wikivoyage, CC BY-SA 4.0)
+background documents.
 
 - **Observed directional signal (v5 prototype, `40` packets / `400` facts, bundled strategy arms):**
   Whole-packet verification outperformed excerpt-only on `31–32/40` packets across `gemini-3.8-flash`
   (`84.25% → 99.50%`), `claude-haiku-5-5` (`81.25% → 98.75%`), and `gpt-5.4-nano`
-  (`72.00% → 88.00%`, keeping only `9/40` true arithmetic claims) at `~7×` input token volume.
-- **Internal artifact audit & v6 rebuild (complete in repo):** Our retrospective audit found that a
-  zero-evidence claim-only Jaccard nearest-neighbor probe predicted `82.5%` of v5 labels from
-  phrasing templates (`98/100` Legal), caught a sign-parsing gold error on `fin-10` item 3
-  (`$(128,333)` parsed as positive), and noted confounded prompt/excerpt arms (`225/400`
-  bare-number excerpts). **v6** (`build_v6.py` → `task.py`, `24` paired scenarios / `48` packets /
-  `288` judgments) fixes all four: identical-prompt `useful_excerpt` vs. `full_packet` arms,
-  paired identical-claim evidence-flip twins verified at **`0.5000`** on the leave-one-pair-out
-  claim-only Jaccard probe across every domain, fixed signed-parenthesis parsing, clean vs.
-  injected twins, and paired packet-level bootstrap 95% CIs.
+  (`72.00% → 88.00%`, keeping only `9/40` true arithmetic claims) at `~7×` input character volume.
+- **Internal adversarial design audits & v6.1 rebuild (complete in repo):** Retrospective audits
+  uncovered phrasing-template predictability in v5 (`82.5%` claim-only nearest-neighbor accuracy),
+  a signed-parenthesis parsing error, confounded bare-number excerpts, and a single-phrase shortcut
+  in v6 when all claim families flipped together. **v6.1** (`build_v6.py` → `task.py`, `56` packets:
+  `48` clean Twin A/B packets + `8` exact clean-vs-injected copies) fixes all of them: independent
+  single-family flips across all `2^3 = 8` initial states with unchanged stability controls (`34`
+  distinct answer vectors, `0.5000` claim-only probe on identical flipped strings, `0.5083`
+  status-phrase check on non-amendment claims), direct cell mutation on same-`(currency, unit, year)`
+  `TAT-QA` tables, a non-degenerate `50%` locally sufficient vs. `50%` global claim split under the
+  same `UNIFIED_SYSTEM_PROMPT`, input character size ratio, and paired bootstrap 95% CIs.
 
-### Pilot 3 — `visual-source-factcheck-bench` v1 Prototype → v2 *Pixels vs. OCR Revision Twins* Rebuild
-- **Internal artifact audit & v2 rebuild (complete in repo):** Although the v1 prototype separated
-  smaller VLMs (`84.38% → 100.0%`), our audit found `77.6%` claim-only nearest-neighbor
-  predictability, batch-structure leakage on the 48 photo items, phrasing leakage on document
-  revisions, and no OCR-only control arm. **v2** (`build_visual_v2.py` → `task.py`, `18` visual
-  twin pairs = `36` images / `144` judgments across redlined `TAT-QA` tables, color-bound charts,
-  and spatial-stamp settlement forms) drops the photo block completely and guarantees **100%
-  identical base OCR text** and **100% identical claim text** across flipped twins (`0.5000`
-  claim-only probe across all three modalities), comparing `ocr_only` vs. `full_image` on
-  Twin-Pair Consistency (`both A & B correct`).
+### Pilot 3 — `visual-source-factcheck-bench` v1 Prototype → v2.1 *Independent Field-Flip Visual Binding Twins*
+- **Internal adversarial design audits & v2.1 rebuild (complete in repo):** Audits of v1 and v2
+  caught phrasing/batch-structure predictability (`77.6%`), a 1-pixel / image-height answer-vector
+  shortcut when all visual flags flipped together, and `TAT-QA` year/label hygiene bugs. **v2.1**
+  (`build_visual_v2.py` → `task.py`, `42` images: `36` clean Twin A/B images + `6` exact
+  pixel-injected copies across redlined `TAT-QA` tables, color-bound charts, and spatial-stamp
+  settlement forms) fixes all of them: strictly distinct years (`y1 != y2`), preserved real currency
+  and scale, independent per-row/field flips with unchanged control fields, varied layouts and
+  palettes (`14` distinct answer vectors, `0.3611` height+1px check, `0.5000` claim-only flipped
+  probe), and an explicitly labeled `idealized_plain_text` vs. `full_image` comparison.
 
 ### Pilot 4 — Live Harbor 0.32.0 Public Dev-Suite Baselines (3 Frontier Agent Harnesses × 20 Docker Tasks = 60 Trials)
 All **20 Harbor public dev tasks** (`10 SeamBench` + `10 AmbientBench` — covering live PostgreSQL 16

@@ -5,8 +5,10 @@ import base64
 import hashlib
 import io
 import json
+import lzma
 import random
 import re
+import struct
 import zlib
 from collections import defaultdict
 from pathlib import Path
@@ -381,8 +383,22 @@ def render_task(records):
     template = (ROOT / "task_template.py.in").read_text(encoding="utf-8")
     if template.count("@@PAYLOAD@@") != 1:
         raise ValueError("Expected one payload marker")
-    data = json.dumps(records, separators=(",", ":"), sort_keys=True).encode()
-    blob = base64.b64encode(zlib.compress(data, 9)).decode("ascii")
+    # Store indexed 1024x640 pixel planes in a single LZMA stream so cross-world shared
+    # geometry deduplicates ~14x (keeping the Kaggle kernel notebook ~135 KB, well under 1 MB)
+    # while reconstructing bit-exact identical PNGs at runtime with zero font dependencies.
+    meta = [{k: v for k, v in r.items() if k != "image_b64"} for r in records]
+    meta_bytes = json.dumps(meta, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    planes = []
+    palette = None
+    for r in records:
+        im = Image.open(io.BytesIO(base64.b64decode(r["image_b64"])))
+        assert im.mode == "P" and im.size == (1024, 640), (r["source_id"], im.mode, im.size)
+        if palette is None:
+            palette = bytes(im.getpalette())
+            assert len(palette) == 768
+        planes.append(im.tobytes())
+    raw = struct.pack(">I", len(meta_bytes)) + meta_bytes + palette + b"".join(planes)
+    blob = base64.b64encode(lzma.compress(raw, preset=6)).decode("ascii")
     payload = "\n".join(f'    "{blob[i:i+100]}"' for i in range(0, len(blob), 100))
     task = template.replace("@@PAYLOAD@@", payload)
     compile(task, "task.py", "exec")

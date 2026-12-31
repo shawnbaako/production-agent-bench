@@ -324,7 +324,7 @@ def verify_cli_push_pipeline():
         "nb = api._convert_py_to_notebook(src); "
         "parsed = json.loads(nb); "
         "assert len(parsed['cells']) >= 4; "
-        "assert len(nb) < 2_500_000, f'Notebook unexpectedly large: {len(nb)} bytes'; "
+        "assert len(nb) < 1_000_000, f'Notebook exceeds Kaggle 1 MB source limit: {len(nb)} bytes'; "
         "print(f'CLI push validation OK ({len(parsed[\"cells\"])} cells, {len(nb)/1e6:.2f} MB notebook)')"
     )
     proc = subprocess.run([kaggle_py, "-c", code], capture_output=True, text=True, check=True)

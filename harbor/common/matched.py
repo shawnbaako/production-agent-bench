@@ -203,7 +203,9 @@ class Trial:
 
     def grade(self):
         out = self.work/'out'
-        subprocess.run(['bash',str(self.task/'tests/test.sh')],env={**self.env,'VERIFIER_OUT':str(out)},
+        py_bin = str(Path(sys.executable).parent)
+        env = {**self.env, 'PATH': py_bin + ':' + self.env.get('PATH', os.defpath), 'VERIFIER_OUT': str(out)}
+        subprocess.run(['bash',str(self.task/'tests/test.sh')],env=env,
                        cwd=self.work,check=True,capture_output=True,timeout=15)
         return json.loads((out/'checks.json').read_text())
 
@@ -221,6 +223,19 @@ class Trial:
                     passed=bool(scores['passed'] and complete),events=self.events)
 
 
+def _strict_json(raw_bytes):
+    def unique(pairs):
+        out={}
+        for k,v in pairs:
+            if k in out:
+                raise ValueError('duplicate JSON key')
+            out[k]=v
+        return out
+    obj=json.loads(raw_bytes, object_pairs_hook=unique)
+    json.dumps(obj, allow_nan=False)
+    return obj
+
+
 def interact(trial,socket_path=None):
     if socket_path is not None:
         if trial.arm!='cli':
@@ -230,19 +245,34 @@ def interact(trial,socket_path=None):
         trial.transport='terminal'
         import socket
         import select
+        deadline = time.monotonic() + 600
+        count = 0
         with socket.socket(socket.AF_UNIX) as srv:
             srv.bind(str(socket_path))
             socket_path.chmod(0o600)
             srv.listen()
             try:
                 while True:
-                    ready,_,_=select.select([srv,sys.stdin],[],[],600)
+                    left = deadline - time.monotonic()
+                    if left <= 0:
+                        break
+                    ready,_,_=select.select([srv,sys.stdin],[],[],left)
                     if not ready or sys.stdin in ready:
                         break
                     with srv.accept()[0] as client:
-                        client.settimeout(10)
+                        count += 1
+                        if count > 300:
+                            try:
+                                client.sendall(json.dumps({'error':'Request budget exceeded'}).encode()+b'\n')
+                            except OSError:
+                                pass
+                            continue
+                        client.settimeout(min(10, max(0.5, deadline - time.monotonic())))
                         try:
-                            data=json.loads(client.makefile('rb').readline(65537))
+                            raw_line=client.makefile('rb').readline(65537)
+                            if not raw_line or len(raw_line)>65536 or not raw_line.endswith(b'\n'):
+                                raise ValueError('Invalid frame')
+                            data=_strict_json(raw_line)
                             response=trial.cli_call(data)
                             client.sendall(json.dumps(response).encode()+b'\n')
                         except (ValueError, OSError):
@@ -254,11 +284,17 @@ def interact(trial,socket_path=None):
             finally:
                 socket_path.unlink(missing_ok=True)
         return
-    for line in sys.stdin:
+    while True:
+        line=sys.stdin.readline(1048577)
+        if not line:
+            break
         try:
-            payload=json.loads(line)
-        except json.JSONDecodeError:
-            answer=dict(jsonrpc='2.0',id=None,error=dict(code=-32700,message='Parse error'))
+            if len(line)>1048576 or not line.endswith('\n'):
+                raise ValueError('Oversized frame')
+            payload=_strict_json(line)
+        except ValueError:
+            answer=(dict(jsonrpc='2.0',id=None,error=dict(code=-32700,message='Parse error'))
+                    if trial.arm=='mcp' else {'error':'Invalid request frame'})
         else:
             answer=trial.rpc(payload) if trial.arm=='mcp' else trial.cli_call(payload)
         if answer is not None:

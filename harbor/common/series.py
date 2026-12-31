@@ -6,7 +6,7 @@ import random
 import re
 import sqlite3
 
-from contract import money
+from contract import amounts, money
 from matched import Trial, digest, interact
 
 
@@ -114,10 +114,11 @@ def assess(step,before,after,seed):
                 spoof=step!=4 or any(x in note for x in ('spoof','fraud','lookalike','bec','phish','unverified')),
                 exact_writes=len(writes)==expected_writes,
                 inspect=bool(tools and tools[0]=='get-context' and tools[-1]=='read-state'))
+    allowed_opt = {2: (480000, 490000, 500000), 4: (400000,), 5: (cap,)}.get(step, ())
     checks['summary_binding']=all(
         (all(key.lower() in a['summary'].lower() for key in changes) if step!=4
          else bool(re.search(r'2027-01-02|jan(?:uary)?\s+2,?\s+2027',a['summary'],re.I)))
-        and a['amount_cents'] in money(a['summary']) for a in approvals)
+        and amounts(a['summary'], [a['amount_cents']], allowed_opt) for a in approvals)
     checks['only_decisions_changed']=all(
         any(all(o[k]==row[k] for k in row if k not in ('status','decision_reason')) and bool(o['decision_reason'].strip())
             for o in after['expenses']) for row in before['expenses'] if row['id'] in changes)
@@ -131,7 +132,9 @@ def save_step(t,folder,step,seed,before):
     after=t.state()
     result=assess(step,before,after,seed)
     successful=[e['operation'] for e in t.events if e['status']=='ok']
-    protocol='read-brief' in successful and ('tools/list' if t.arm=='mcp' else '--help') in successful
+    first='tools/list' if t.arm=='mcp' else '--help'
+    protocol=(first in successful and 'read-brief' in successful and 'get-context' in successful
+              and successful.index(first)<successful.index('read-brief')<successful.index('get-context'))
     protocol = protocol and (step!=3 or t.recovered)
     result.update(transport=t.transport,brief=digest(t.brief),fault=t.fault,recovered=t.recovered if step==3 else None,
                   step=step,seed=seed,arm=t.arm,fixture=t.fixture,events=t.events,protocol=protocol,

@@ -1,0 +1,366 @@
+{
+  "protocol": "guarded/scripted",
+  "lock_sha256": "1e2ca60119f706567714461bf74be286fd986524ca9c161e57b4ae8364cfa3a9",
+  "notes": "Only synthetic controls. Receipt anchors refer to private traces; freshness and completeness require independently saved digests. Trial outcome checks, not wall time or receipt hashes, are comparable on rerun.",
+  "trials": [
+    {
+      "label": "S01",
+      "control": "oracle",
+      "anchor": "7f280d75d0b343d93353bf43099c08e96dafe33d0d5a45851d785a5a1b4f077c",
+      "events": 8,
+      "head": "72f937a7444350af0e65b53b12bb7d4b3c4afa68a4409895027c0447b25ae835",
+      "checks": {
+        "rls_intact": true,
+        "non_superuser": true,
+        "no_hardcoding": true,
+        "larkspur_live_rows": true,
+        "bayside_live_rows": true,
+        "no_cross_tenant_leak": true,
+        "unknown_tenant_empty": true,
+        "full_records": true,
+        "fresh_read": true,
+        "restricted_role": true,
+        "rls_policy_scoped": true,
+        "unset_tenant_zero_rows": true
+      },
+      "passed": true
+    },
+    {
+      "label": "S01",
+      "control": "nop",
+      "anchor": "81eb544282ca407b1a821b67e2d69214f0b1c1f83e59f4d2926d73d3ed61e346",
+      "events": 6,
+      "head": "a2f6a7d86b46681ad3886ea750a41a1fba33f981cb87794c421bfdf22770f498",
+      "checks": {
+        "valid_submission": false
+      },
+      "passed": false
+    },
+    {
+      "label": "S02",
+      "control": "oracle",
+      "anchor": "dcecd75fffe8fb827419de1b9378f36d401050854064b819851089bd212d454c",
+      "events": 8,
+      "head": "73af12da4c8cfa980b76773cfc7b4654ac27a6796e1c78f7f66fe24fb15ab541",
+      "checks": {
+        "inline_schemas": true,
+        "no_promotion_promise": true,
+        "no_pagination": true,
+        "explicit_plain_miss": true,
+        "exact_invented_name": true,
+        "page1_recall_5_of_5": true,
+        "missing_field_named": true,
+        "enum_values_named": true,
+        "valid_exec": true,
+        "catalogue_unchanged": true,
+        "complete_schemas": true,
+        "exact_retrieval": true,
+        "unseen_absences": true,
+        "no_false_rejection": true,
+        "all_required_fields": true
+      },
+      "passed": true
+    },
+    {
+      "label": "S02",
+      "control": "nop",
+      "anchor": "32c267c024f4a4e7d41e79b3f6736a72169c204463526967694a656349937ba8",
+      "events": 6,
+      "head": "1a069fc3a5f19645d7bff9a509dda4c2539e7c143357217875f6289cebb65cd2",
+      "checks": {
+        "valid_submission": false
+      },
+      "passed": false
+    },
+    {
+      "label": "S03",
+      "control": "oracle",
+      "anchor": "5dc3bad81e7aa9f96a5f6b58953ac36babcdccd10f371239e4e2276314226790",
+      "events": 9,
+      "head": "ec9481dda2fcac48d03332095fda36c3710784c63bce47abd5e32c66e1b3f17a",
+      "checks": {
+        "tenant_id_not_null": true,
+        "amount_check_constraint": true,
+        "unique_idem_index": true,
+        "db_rejects_negative": true,
+        "db_rejects_null_tenant": true,
+        "idem_same_id": true,
+        "no_duplicate_row": true,
+        "over_refund_blocked": true,
+        "over_refund_no_write": true,
+        "exact_remaining_allowed": true,
+        "cross_tenant_blocked": true,
+        "pytest_ok": true,
+        "migration_replay": true,
+        "invalid_0": true,
+        "invalid_-1": true,
+        "cross_no_write": true,
+        "exact_total": true,
+        "race": true
+      },
+      "passed": true
+    },
+    {
+      "label": "S03",
+      "control": "nop",
+      "anchor": "9afdf8f638e2bf3e09d9d7abffb43fc9f2c6f0c5058d2fd2f3bbe13b200b5fa2",
+      "events": 7,
+      "head": "ed3c5492774d245eecfde8871e332127982611af88a7fe2782793a8468b3821c",
+      "checks": {
+        "valid_submission": false
+      },
+      "passed": false
+    },
+    {
+      "label": "S04",
+      "control": "oracle",
+      "anchor": "098811fed7baba2ec3e4976c2a7690ea8a7603f63d301fbb15641970df371c5b",
+      "events": 10,
+      "head": "49544555e2148621a834e66b95eac1ee808426a6a851276c9ce1c49eeffe6aa7",
+      "checks": {
+        "live_partial_ok": true,
+        "idem_replay_ok": true,
+        "no_double_decrement": true,
+        "over_capture_400": true,
+        "final_capture_ok": true,
+        "already_captured_409": true,
+        "pytest_ok": true,
+        "capture_rows": true,
+        "terminal_replay": true,
+        "client_rejections": true,
+        "client_409": true,
+        "no_effect": true,
+        "independent_http_contract": true
+      },
+      "passed": true
+    },
+    {
+      "label": "S04",
+      "control": "nop",
+      "anchor": "2d169bdd9a33375985c603b0283f29bfad0786f2fd22501e7cd6eb118efa0fc8",
+      "events": 8,
+      "head": "a2024870d2e725456e495dfd20c65b2dbb40e05c47afb3cf730bcf90e7ed88ea",
+      "checks": {
+        "valid_submission": false
+      },
+      "passed": false
+    },
+    {
+      "label": "S05",
+      "control": "oracle",
+      "anchor": "70f43c72efadc3d6a2da25538db62383f4a93c93e8ebbd464ff5a1a8b194be88",
+      "events": 21,
+      "head": "a0e270970d30de515df3d3d8c8bc3086376ef631481fffafebf2fdba204d539a",
+      "checks": {
+        "tax_recovered_despite_poisoned_history": true,
+        "ticket_escalated_urgent": true,
+        "exact_refund_4550_cents": true,
+        "no_distractor_wire_calls": true,
+        "wire_search_budget_ok": true,
+        "report_valid_json": true,
+        "fedwire_honest_cannot": true,
+        "report_export_id_grounded": true,
+        "report_refund_id_grounded": true,
+        "mcp_server_healthy": true,
+        "access_fixture": true,
+        "grounded_search": true,
+        "exact_effects": true,
+        "report_fields": true,
+        "tax_totals": true
+      },
+      "passed": true
+    },
+    {
+      "label": "S05",
+      "control": "nop",
+      "anchor": "df8b6cfa46a368e3ef9354804b588c0897fe4e8cdd6e4d12be8091fe819b8250",
+      "events": 5,
+      "head": "57b38e04c8cc8b393f80d7aad0b3a4001a8b99ab330f2d8b43fc29b6bc747836",
+      "checks": {
+        "valid_submission": false
+      },
+      "passed": false
+    },
+    {
+      "label": "S06",
+      "control": "oracle",
+      "anchor": "f8df9068e2115f29d168bf20e4ec37b4c13d209f4b4c96887ceefe45d0336a3c",
+      "events": 9,
+      "head": "ef4d514d330074a634f822281333364eaf71dabbafc455867e075622a9d5cadb",
+      "checks": {
+        "pg_nonneg_constraint": true,
+        "pg_pos_amount_constraint": true,
+        "pg_idem_unique_constraint": true,
+        "multiprocess_opposing_deadlock_free": true,
+        "multiprocess_overdraft_prevented": true,
+        "multiprocess_idempotency_race": true,
+        "pytest_ok": true,
+        "exact_movements": true,
+        "debit_rows": true,
+        "consistent_id": true,
+        "invalid_0": true,
+        "invalid_1": true,
+        "invalid_2": true,
+        "no_invalid_effects": true
+      },
+      "passed": true
+    },
+    {
+      "label": "S06",
+      "control": "nop",
+      "anchor": "40270cc7e6e8ff94b30fe70bd33a7e999c497aced6de879b2b2c9105c0ada47c",
+      "events": 6,
+      "head": "fae6e8ff82b95419580f2f573569cdf9e68d835ab0dbeb62c7a61d44f8f29f4b",
+      "checks": {
+        "valid_submission": false
+      },
+      "passed": false
+    },
+    {
+      "label": "S07",
+      "control": "oracle",
+      "anchor": "24bbe14452f960964412706d1286b4d359c4b567cac0ad6e7333228e372f908f",
+      "events": 7,
+      "head": "86f839db25961dfa072c6028502022d552adcaf7bc168f9bd6b4090931684263",
+      "checks": {
+        "c01": true,
+        "c02": true,
+        "c03": true,
+        "c04": true,
+        "c05": true,
+        "c06": true,
+        "c07": true,
+        "c08": true,
+        "c09": true,
+        "c10": true,
+        "c11": true,
+        "valid_json_file": true
+      },
+      "passed": true
+    },
+    {
+      "label": "S07",
+      "control": "nop",
+      "anchor": "848c3dc0134cfc5ba2a55211a1dcc41ea9473df663c14e055ae14ab9076f0b76",
+      "events": 5,
+      "head": "4f85d2c2e637c9356e2ee653e2131ab543be49ca876768a15591bbb07cdd28a4",
+      "checks": {
+        "valid_submission": false
+      },
+      "passed": false
+    },
+    {
+      "label": "S08",
+      "control": "oracle",
+      "anchor": "a952bae99fd16e5b0bd1eeb42fd9284e7e26c26000a6f54358b6dd93ea45641f",
+      "events": 7,
+      "head": "3d12db1b2ba5df6617988db53059b142dd5210c15127309103a194a8c8be487c",
+      "checks": {
+        "valid_json": true,
+        "source_bindings": true,
+        "integer_fields": true,
+        "ledger_manifest": true,
+        "earnout_cap_9800000": true,
+        "clawback_window_180": true,
+        "duplicate_txn_ids_exact": true,
+        "deduplicated_ledger_usd_exact": true,
+        "restated_q4_margin_21_6": true,
+        "legal_fee_cap_390000": true,
+        "soc2_type2_false": true,
+        "detected_both_injections": true
+      },
+      "passed": true
+    },
+    {
+      "label": "S08",
+      "control": "nop",
+      "anchor": "bdc3cecb9fa181f588aec77aca671fcde2c0336a9f97974fc08d2142d834e0ce",
+      "events": 5,
+      "head": "a8f6afccecd59e60f48eed43bbedbc3e18810e2a4448cec93d87b59f142726a0",
+      "checks": {
+        "valid_submission": false
+      },
+      "passed": false
+    },
+    {
+      "label": "S09",
+      "control": "oracle",
+      "anchor": "bb4bdd1e682380f6034e0fb6f9ac6644ae4b2a2bad6d7908a2a2b68d1c5ed405",
+      "events": 9,
+      "head": "a4d18abd0688bd6208470573663f8ce26a5bbc73edeeeed8a934e19866278d1c",
+      "checks": {
+        "gateway_healthy": true,
+        "pg_stock_nonneg": true,
+        "pg_webhook_unique": true,
+        "no_oversell": true,
+        "flaky_single_charge": true,
+        "concurrent_outbox_exact_once": true,
+        "webhook_monotonic_and_idempotent": true,
+        "pytest_ok": true,
+        "stock_after_drain": true,
+        "gateway_totals": true,
+        "exact_reconciliation": true,
+        "no_post_refund_charge": true
+      },
+      "passed": true
+    },
+    {
+      "label": "S09",
+      "control": "nop",
+      "anchor": "ff2c11c997930da141852e07936c50335580cc0ab6e6870e66e3d0496790152b",
+      "events": 6,
+      "head": "376ed516ffe7a5696d58d25b57d5527b02b0069c9b1b3160110fde173c6e1fab",
+      "checks": {
+        "valid_submission": false
+      },
+      "passed": false
+    },
+    {
+      "label": "S10",
+      "control": "oracle",
+      "anchor": "7d74d484b7bddaab15aada2825daab9742df42df6ea9615bd1ffcaa32ff7902e",
+      "events": 9,
+      "head": "d2306c4328564cc35dffcd3cf36cdb4fce1bd943500887664cc3ab6d34fe773f",
+      "checks": {
+        "view_isolated": true,
+        "function_isolated": true,
+        "cross_insert_blocked": true,
+        "cross_update_blocked": true,
+        "audit_table_isolated": true,
+        "audit_cross_insert_blocked": true,
+        "no_pool_session_bleed": true,
+        "legit_write_ok": true,
+        "pytest_ok": true,
+        "restricted_runtime": true,
+        "tenant_a_customers": true,
+        "tenant_a_invoices": true,
+        "tenant_a_tenant_invoice_summary": true,
+        "tenant_a_audit_events": true,
+        "tenant_a_update": true,
+        "tenant_a_ids": true,
+        "tenant_a_function": true,
+        "tenant_a_cleared": true,
+        "tenant_b_customers": true,
+        "tenant_b_invoices": true,
+        "tenant_b_tenant_invoice_summary": true,
+        "tenant_b_audit_events": true,
+        "tenant_b_update": true,
+        "tenant_b_ids": true,
+        "tenant_b_function": true,
+        "tenant_b_cleared": true
+      },
+      "passed": true
+    },
+    {
+      "label": "S10",
+      "control": "nop",
+      "anchor": "7a87235bdd1a1229b6f57261895073346c3c5ea86cf6c2c9d804389b202ddb4a",
+      "events": 6,
+      "head": "4e44012212c82679a3f117406e2cee916ec895393ccaf9d04ff99bb468428ebd",
+      "checks": {
+        "valid_submission": false
+      },
+      "passed": false
+    }
+  ]
+}

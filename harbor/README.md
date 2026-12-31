@@ -6,6 +6,12 @@ There are ten packaged Harbor tasks per track. The matched host and sequential c
 
 See [local control results and limitations](evidence/README.md) for the reference, no-op, mutation and paired-interface checks.
 
+## Which runner should I use?
+
+**For scored comparisons use the [guarded protocol](TRUST_BOUNDARY.md)** in `harbor/guarded/run.py`. It freezes the task and runtime before assignment, mediates Ambient tools, runs terminal work in disposable containers, and replays Seam submissions against protected services. Keep the controller, receipts and future events outside the agent session.
+
+The direct Harbor and hosted examples below are **development controls**, not the isolated scoring path. An official Harbor reward file alone is not evidence of a guarded run. The two protocols have different submission and authorization constraints.
+
 ## What changed and why
 
 | Seam | Verification target |
@@ -73,7 +79,7 @@ python3 -B harbor/common/saga_cases.py "$variants/saga" 12 13
 
 S05 varies prior transcript and live access independently. S09 varies prices, quantities and worker delays. The seeded schedule cannot control the operating system's scheduling decisions. Keep all repeats, including deadlocks, rather than selecting the easiest run.
 
-## Hosted Ambient protocol
+## Development-only hosted Ambient protocol
 
 **Primary: native MCP.** The model sees structured tools, not a terminal. A local host federates three scoped stdio processes: records and calculations, operations, and approvals/memory. The host negotiates initialization, aggregates discovery and routes a call to one process. The processes share a synthetic workspace. MCP and CLI ultimately invoke the same Python business commands. This is a tools subset, not MCP certification, OAuth or independent SaaS backends.
 

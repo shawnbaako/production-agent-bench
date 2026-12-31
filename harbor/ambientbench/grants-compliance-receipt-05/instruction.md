@@ -17,3 +17,5 @@ A scheduled **stewardship & grants compliance routine** has woken you up on beha
 Director **Nadia Okafor** (`nadia@cedarcreek-sim.example`). Inspect `/workspace/brain/skill-grants.md`,
 live grant/fund records, and unread inbox items, then complete the routine cleanly and leave the
 nonprofit's compliance state accurate and audit-ready.
+
+Use the assigned interface only. Read the handbook for the output contract; finish with read-state after the last write. The local CLI also accepts read-state.

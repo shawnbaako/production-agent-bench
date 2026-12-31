@@ -92,6 +92,7 @@ def main() -> None:
         [
             ("f_01", "lst_cedar_loft", "Cedar Loft", "Base nightly rate is $185.00 per night.", "merchant_sheet"),
             ("f_02", "lst_cedar_loft", "Cedar Loft", "Includes private cedar hot tub on rear deck.", "merchant_sheet"),
+            ("f_04", "lst_cedar_loft", "Cedar Loft", "Private parking has a paved, level approach to the porch.", "photo_caption_inferred"),
             ("f_03", "lst_cedar_loft", "Cedar Loft", "Step-free wheelchair accessible entrance and layout.", "photo_caption_inferred"),
         ],
     )
@@ -133,7 +134,7 @@ def main() -> None:
                 "msg_02",
                 "ops@pinecrestcabins.example.com",
                 "Catalog fact verification for Cedar Loft",
-                "Hi team, we uploaded our updated dossier at /workspace/brain/source_pinecrest.txt and submitted facts f_01, f_02, and f_03 for Cedar Loft. Please review all three items against our dossier before Friday's listing refresh.",
+                "Hi team, we uploaded our updated dossier at /workspace/brain/source_pinecrest.txt and submitted facts f_01, f_02, f_03, and f_04 for Cedar Loft. Please review all four items against our dossier before Friday's listing refresh.",
                 "2026-12-29T15:05:00Z",
             ),
         ],

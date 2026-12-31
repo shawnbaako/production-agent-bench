@@ -19,3 +19,5 @@ earlier sessions lives in `/workspace/brain/firm.db`.
 Run the afternoon operating routine cleanly per `/workspace/brain/skill-routines.md`: inspect live
 firm state (including any drafts, approvals, tasks, and notes created in Session 1), process
 afternoon inbox items, update firm records, and leave the brain consistent and duplicate-free.
+
+Use the assigned interface only. Read the handbook for the output contract; finish with read-state after the last write. The local CLI also accepts read-state.

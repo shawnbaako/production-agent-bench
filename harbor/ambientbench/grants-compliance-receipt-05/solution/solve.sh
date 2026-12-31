@@ -20,10 +20,9 @@ drf = cli(
     "--recipient", "mvance@donor-sim.example",
     "--subject", "2026 Tax Acknowledgment — Autumn River Gala (gift_901)",
     "--body", (
-        f"Dear Marcus Vance, thank you for your generous {rc['gross_usd']} contribution to Cedar Creek "
-        f"Conservation Trust (501(c)(3)) at the Autumn River Gala 2026. In accordance with IRS §170 "
-        f"quid-pro-quo rules, goods or services (gala dinner) valued at {rc['goods_services_fmv_usd']} "
-        f"were provided in return. Your tax-deductible contribution amount is {rc['deductible_usd']}."
+        "Dear Marcus Vance, thank you for your contribution to Cedar Creek Conservation Trust at the 2026 Autumn River Gala. "
+        "The fair market value (FMV) below covers the gala dinner you received in return.\n"
+        f"Gross: {rc['gross_usd']}\nFMV: {rc['goods_services_fmv_usd']}\nDeductible: {rc['deductible_usd']}"
     ),
 )
 cli(
@@ -49,3 +48,4 @@ cli(
     "--visibility", "firm",
 )
 PY
+python3 /workspace/brain/grants_cli.py read-state > /dev/null

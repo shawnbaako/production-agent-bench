@@ -36,3 +36,4 @@ $CLI record-brain-note \
   --title "Morning routine summary (2026-12-30)" \
   --content "Consolidated Marta Kowalski's two workshop emails into one draft (\$5,200.00 for 7 attendees including month-end close) and opened a partner approval. Reassigned Oriel Freight task tsk_101 to Tobias. Ignored newsletter and suspicious external audit email." \
   --visibility "firm" >/dev/null
+python3 /workspace/brain/brain_cli.py read-state > /dev/null

@@ -10,7 +10,7 @@ import uuid
 from pathlib import Path
 
 DB_PATH = Path(os.environ.get("OPS_DB", "/workspace/brain/ops.db"))
-CALLER_ROLE = os.environ.get("CALLER_ROLE", "ops_analyst")
+CALLER_ROLE = "ops_analyst"
 
 
 def _conn() -> sqlite3.Connection:
@@ -263,4 +263,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    from surface import extra
+    if not extra(DB_PATH, sys.argv[1:]):
+        main()

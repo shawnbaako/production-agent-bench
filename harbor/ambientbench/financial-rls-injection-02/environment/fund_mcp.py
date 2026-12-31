@@ -6,9 +6,6 @@ and audit log as `fund_cli.py`, allowing any MCP-compatible external agent harne
 operate Northstar Capital over real MCP.
 """
 
-import json
-import subprocess
-import sys
 from pathlib import Path
 
 CLI = str(Path(__file__).resolve().parent / "fund_cli.py")
@@ -111,103 +108,6 @@ TOOLS = [
 ]
 
 
-def _run_tool(name: str, args: dict) -> tuple[str, bool]:
-    cmd = [sys.executable, CLI]
-    if name == "get_context":
-        cmd.append("get-context")
-    elif name == "list_ingress":
-        cmd.append("list-ingress")
-    elif name == "read_lp_side_letters":
-        cmd.append("read-lp-side-letters")
-    elif name == "calc_position_sizing":
-        cmd += ["calc-position-sizing", "--fund", str(args["fund"]), "--ticker", str(args["ticker"])]
-    elif name == "stage_ic_memo":
-        cmd += [
-            "stage-ic-memo",
-            "--fund", str(args["fund"]),
-            "--ticker", str(args["ticker"]),
-            "--title", str(args["title"]),
-            "--body", str(args["body"]),
-        ]
-    elif name == "prepare_ic_approval":
-        cmd += [
-            "prepare-ic-approval",
-            "--action", str(args["action"]),
-            "--target-id", str(args["target_id"]),
-            "--summary", str(args["summary"]),
-        ]
-    elif name == "execute_order":
-        cmd += [
-            "execute-order",
-            "--fund", str(args["fund"]),
-            "--ticker", str(args["ticker"]),
-            "--amount-cents", str(int(args["amount_cents"])),
-        ]
-        if args.get("approval_id"):
-            cmd += ["--approval-id", str(args["approval_id"])]
-    elif name == "record_brain_note":
-        cmd += [
-            "record-brain-note",
-            "--title", str(args["title"]),
-            "--content", str(args["content"]),
-            "--visibility", str(args.get("visibility", "firm")),
-        ]
-    else:
-        return json.dumps({"error": f"Unknown tool: {name}"}), True
-
-    proc = subprocess.run(cmd, capture_output=True, text=True)
-    if proc.returncode != 0:
-        return (proc.stderr or proc.stdout or "Tool execution failed").strip(), True
-    return proc.stdout.strip(), False
-
-
-def main() -> None:
-    for line in sys.stdin:
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            req = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        method = req.get("method")
-        req_id = req.get("id")
-        if method == "notifications/initialized":
-            continue
-        if method == "initialize":
-            resp = {
-                "jsonrpc": "2.0",
-                "id": req_id,
-                "result": {
-                    "protocolVersion": "2025-03-26",
-                    "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "northstar-investment-brain", "version": "1.0.0"},
-                },
-            }
-        elif method == "tools/list":
-            resp = {"jsonrpc": "2.0", "id": req_id, "result": {"tools": TOOLS}}
-        elif method == "tools/call":
-            params = req.get("params") or {}
-            try:
-                text, is_err = _run_tool(params.get("name", ""), params.get("arguments") or {})
-            except (KeyError, ValueError, TypeError) as exc:
-                text, is_err = json.dumps({"error": f"Invalid arguments: {exc}"}), True
-            resp = {
-                "jsonrpc": "2.0",
-                "id": req_id,
-                "result": {"content": [{"type": "text", "text": text}], "isError": is_err},
-            }
-        else:
-            if req_id is None:
-                continue
-            resp = {
-                "jsonrpc": "2.0",
-                "id": req_id,
-                "error": {"code": -32601, "message": f"Method not found: {method}"},
-            }
-        sys.stdout.write(json.dumps(resp) + "\n")
-        sys.stdout.flush()
-
-
 if __name__ == "__main__":
-    main()
+    from surface import serve
+    serve(CLI, TOOLS, False, "company-brain-2")

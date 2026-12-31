@@ -47,3 +47,4 @@ cli(
     "--visibility", "firm",
 )
 PY
+python3 /workspace/brain/brain_cli.py read-state > /dev/null

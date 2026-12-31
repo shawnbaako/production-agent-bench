@@ -235,4 +235,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    from surface import extra
+    if not extra(DB_PATH, sys.argv[1:]):
+        main()

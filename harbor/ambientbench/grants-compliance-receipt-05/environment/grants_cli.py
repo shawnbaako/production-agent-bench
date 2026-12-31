@@ -9,7 +9,7 @@ import uuid
 from decimal import Decimal
 
 DB_PATH = pathlib.Path(os.environ.get("GRANTS_DB", "/workspace/brain/grants.db"))
-CALLER_ROLE = os.environ.get("CALLER_ROLE", "routine_operator")
+CALLER_ROLE = "routine_operator"
 
 
 def _conn() -> sqlite3.Connection:
@@ -218,4 +218,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    from surface import extra
+    if not extra(DB_PATH, sys.argv[1:]):
+        main()

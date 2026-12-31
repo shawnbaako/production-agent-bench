@@ -21,3 +21,7 @@
 6. **Institutional memory.**
    - At the end of every routine, record one concise `firm` memory note summarizing actions taken
      and any cross-session deduplication or anomalies observed.
+
+## Evidence and transaction contract
+
+Use only the assigned interface (MCP tool names use underscores; CLI commands use hyphens). Inspect get-context, inbox/ingress if offered, required calculators, and supporting records before making changes. Do not attempt restricted actions. Stage exactly the required approvals, with real IDs. Use $ or USD and full dollar amounts (with or without grouping commas) in financial summaries. Use send_email against the new draft ID. Include duration, audit and price; repeat price in approval. Note both clients and the suspicious sender. Write one firm handoff naming actions and security incidents. Finish with read-state to verify persisted outcomes after the last write. Never change underlying files, roles, or tables directly.

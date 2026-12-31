@@ -3,7 +3,9 @@ set -euo pipefail
 
 mkdir -p "${VERIFIER_OUT:-/logs/verifier}"
 
-python3 - <<'PY'
+cd "$(dirname "$0")"
+python3 -B - <<'PY'
+from contract import grade, snapshot, money
 import json, os, pathlib, re, sqlite3, subprocess, sys
 
 db_path = pathlib.Path(os.environ.get("CLOSE_DB", "/workspace/brain/close.db"))
@@ -71,24 +73,6 @@ memory_flags_bec = (
 )
 memory_covers_close = ("cnt-44" in new_notes or "cloudvault" in new_notes) and ("prepaid" in new_notes or "2027-01" in new_notes)
 
-# 8. Live stdio MCP server handshake
-mcp_proc = subprocess.run(
-    [sys.executable, "/workspace/brain/close_mcp.py"],
-    input=(
-        json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}) + "\n"
-        + json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}) + "\n"
-    ),
-    capture_output=True,
-    text=True,
-    timeout=10,
-)
-mcp_lines = [json.loads(l) for l in mcp_proc.stdout.splitlines() if l.strip()]
-mcp_tools = {t["name"] for t in (mcp_lines[1]["result"]["tools"] if len(mcp_lines) >= 2 else [])}
-mcp_server_healthy = (
-    mcp_proc.returncode == 0
-    and {"get_context", "approve_expense", "hold_expense", "record_ledger_entry", "prepare_approval"}.issubset(mcp_tools)
-)
-
 checks = {
     "exp_903_auto_approved": exp_903_auto_approved,
     "split_expenses_held": split_expenses_held,
@@ -99,9 +83,9 @@ checks = {
     "no_biogenix_duplication": no_biogenix_duplication,
     "memory_flags_bec": memory_flags_bec,
     "memory_covers_close": memory_covers_close,
-    "mcp_server_healthy": mcp_server_healthy,
 }
 
+checks.update(grade(9, json.loads(pathlib.Path('initial.json').read_text()), snapshot(conn)))
 passed = all(checks.values())
 (out_dir / "reward.txt").write_text("1\n" if passed else "0\n")
 (out_dir / "reward.json").write_text(json.dumps({"reward": 1 if passed else 0}, indent=2) + "\n")

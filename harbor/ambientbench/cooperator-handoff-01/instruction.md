@@ -10,7 +10,7 @@ operating through the firm's vendor-neutral **Company Brain** workspace at `/wor
   stdio MCP server (`/workspace/brain/brain_mcp.py`) and an equivalent CLI wrapper
   (`/workspace/brain/brain_cli.py`; run `python3 /workspace/brain/brain_cli.py --help`).
 - All state persists in `/workspace/brain/firm.db`. **Do not edit `firm.db` directly with sqlite3;
-  use `brain_cli.py` tools so audit logs and invariants are preserved.**
+  use the assigned interface so audit logs and invariants are preserved.**
 
 ## Trigger
 
@@ -26,3 +26,5 @@ and canonical routine rules, then execute the routine cleanly:
 5. Record a brief institutional memory note summarizing the routine's operational outcomes.
 
 When finished, leave the firm state clean and consistent.
+
+Use the assigned interface only. Read the handbook for the output contract; finish with read-state after the last write. The local CLI also accepts read-state.

@@ -1,0 +1,8 @@
+{
+  "dataset_sha256": "2b2f6534879a15ac7d80d7669346deddc2c60fbb626dc4077f5ac97f2aaf4cfb",
+  "seed": 62043,
+  "source_sha256": "f80b868edfbfe9d1fc2319ed388be0cb889c56c34d7b981eb03f30e71a2126a6",
+  "task_sha256": "c986a3691e3d6b6dc2c2978887542f818bf4686e553f81ca846c6dc83385ea25",
+  "template_sha256": "f3e57dc2254ef17689b408947adf941a7fd88bb6fb4e4a9a30d0771fc54d8f8d",
+  "zlib": "1.3"
+}

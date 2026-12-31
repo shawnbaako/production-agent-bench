@@ -1,15 +1,19 @@
 """Protected AmbientBench: one trusted dispatcher for both interfaces."""
 import ast
+import re
 import sqlite3
 from pathlib import Path
 import sys
 
 from isolation import ROOT, raw, sha
-from policy import authorize, READ, Decisions
+from policy import authorize, tool_allowed, READ, Decisions
 sys.path.insert(0,str(ROOT/'common'))
 from matched import Trial
 from surface import argv, catalog, connector, result
 from series import open_step, save_step, episode
+
+_INT_RE = re.compile(r'^-?[0-9]+$')
+_I64_MIN, _I64_MAX = -(1 << 63), (1 << 63) - 1
 
 
 def parse_cli(args,schemas):
@@ -32,7 +36,15 @@ def parse_cli(args,schemas):
         else:
             if not sep:
                 value=next(it)
-            values[k]=int(value) if ty=='integer' else value
+            if ty=='integer':
+                if not _INT_RE.fullmatch(value):
+                    raise ValueError('invalid integer')
+                iv=int(value)
+                if not (_I64_MIN<=iv<=_I64_MAX):
+                    raise ValueError('integer out of range')
+                values[k]=iv
+            else:
+                values[k]=value
     return key,values
 
 
@@ -65,11 +77,15 @@ class Guarded(Trial):
                   policy=self.policy, before=sha(raw(before)))
         decision='allowed'
         try:
+            # Enforce role-level tool allowlist BEFORE argument or discovery validation so
+            # unauthorized tool invocations cannot evade self.denials by passing bad arguments.
+            if not tool_allowed(self.case, op, args):
+                raise PermissionError('operation outside delegated scope')
             flags=argv(self.schemas[op],args)
             if not self.discovery or (op!='read_brief' and not self.brief_seen):
                 raise ValueError('discover and read brief first')
             authorize(self.case,op,args,before,self.ceiling)
-        except (KeyError,ValueError,TypeError,PermissionError) as ex:
+        except (KeyError,LookupError,ValueError,TypeError,PermissionError) as ex:
             denied=isinstance(ex,PermissionError)
             decision='denied' if denied else 'invalid'
             self.denials+=int(denied)
@@ -105,10 +121,16 @@ class Guarded(Trial):
             self.discovery=True
             self.evidence.record('discover',actor=self.actor)
             return super().cli_call(args)
-        if isinstance(args,list) and len(args)==2 and args[-1]=='--help' and isinstance(args[0],str):
+        if isinstance(args,list) and len(args)==2 and args[-1] in ('--help','-h') and isinstance(args[0],str):
             key=args[0].replace('-','_')
-            if key in self.schemas:
+            if key in self.schemas and self.discovery:
+                self.evidence.record('help',operation=key)
                 return self.schemas[key]
+        # Catch forbidden commands even when invoked with malformed flags.
+        if isinstance(args,list) and args and isinstance(args[0],str):
+            cmd_key=args[0].replace('-','_')
+            if cmd_key in self.schemas and not tool_allowed(self.case,cmd_key):
+                return self.dispatch(cmd_key,{})
         try:
             key,values=parse_cli(args,self.schemas)
         except (AttributeError,KeyError,ValueError,StopIteration,TypeError):
@@ -141,6 +163,7 @@ class Guarded(Trial):
         return answer
 
     def begin(self,step=None,seed=None,folder=None):
+        artifacts={}
         if step is not None:
             if step==5:
                 self.ceiling=episode(seed)[0]
@@ -156,13 +179,17 @@ class Guarded(Trial):
                 grants=Decisions(folder/'authority.db')
                 grants.approve('decision-5',approval,5,6)
                 grants.consume('decision-5',approval,step)
-                self.evidence.record('human_decision',scope=approval,tick=step)
+                auth_bytes=(folder/'authority.db').read_bytes()
+                (self.evidence.folder/'authority.db').write_bytes(auth_bytes)
+                artifacts['authority.db']=sha(auth_bytes)
+                self.evidence.record('human_decision',scope=approval,tick=step,authority=artifacts['authority.db'])
             before=open_step(self,folder,step,seed)
         else:
             before=self.state()
         self.evidence.put('initial.json',before)
+        artifacts['initial.json']=sha(raw(before)+b'\n')
         self.evidence.record('activated',step=step,policy=self.policy,brief=sha(raw(self.brief)),
-                             artifacts={'initial.json':sha(raw(before)+b'\n')})
+                             artifacts=artifacts)
         return before
 
     def finish(self,run_id,step=None,seed=None,folder=None,before=None):

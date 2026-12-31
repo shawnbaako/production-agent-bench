@@ -9,6 +9,7 @@ import subprocess
 import tarfile
 import threading
 import time
+import tomllib
 import uuid
 
 HERE = Path(__file__).resolve().parent
@@ -148,6 +149,10 @@ def docker(*argv, data=b'', timeout=60, limit=MAX, check=True):
         finally:
             if p.poll() is None:
                 p.kill()
+                try:
+                    p.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    pass
         if check and code:
             raise RuntimeError(f'Docker {argv[0]} exit {code}: '+bytes(chunks[p.stderr][-400:]).decode(errors='replace'))
         return code, bytes(chunks[p.stdout]), bytes(chunks[p.stderr])
@@ -168,10 +173,24 @@ def regular(stream):
         return archive.extractfile(entry).read()
 
 
+def task_limits(task):
+    mem, ver_timeout = 1536, 125
+    toml_path = task / 'task.toml'
+    if toml_path.is_file():
+        cfg = tomllib.loads(toml_path.read_text())
+        env_mem = cfg.get('environment', {}).get('memory_mb')
+        if isinstance(env_mem, (int, float)) and env_mem > 0:
+            mem = max(1536, min(int(env_mem), 3072))
+        ver_sec = cfg.get('verifier', {}).get('timeout_sec')
+        if isinstance(ver_sec, (int, float)) and ver_sec > 0:
+            ver_timeout = max(125, min(int(ver_sec), 300))
+    return mem, ver_timeout
+
+
 class Box:
-    def __init__(self, image, *opts, net='none', command=('sleep','infinity'), locked=False):
+    def __init__(self, image, *opts, net='none', command=('sleep','infinity'), locked=False, memory_mb=1536):
         self.name = 'pab-'+uuid.uuid4().hex
-        flags = ['--network', net, '--memory=1536m', '--cpus=2', '--pids-limit=160',
+        flags = ['--network', net, f'--memory={int(memory_mb)}m', '--cpus=2', '--pids-limit=160',
                  '--security-opt=no-new-privileges', '--log-driver=none', '--ulimit', 'core=0:0']
         if locked:
             flags += ['--read-only','--cap-drop=ALL','--user=65534:65534','--tmpfs',
@@ -199,7 +218,7 @@ class Box:
 
     def read(self, path):
         status, data, err = docker('cp',self.name+':'+path,'-',check=False,limit=MAX+65536)
-        if status and b'Could not find' in err:
+        if status and any(m in err for m in (b'Could not find', b'not a directory', b'No such file')):
             return None
         if status:
             raise RuntimeError('Docker artifact transfer failed')

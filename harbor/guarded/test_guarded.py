@@ -142,6 +142,39 @@ if python3 /client.py read-baa-vault; then exit 3; fi
                 audit(path,anchor)
             item.write_bytes(original)
 
+    def test_forbidden_tool_evasion_and_bridge_budget(self):
+        """AH3: Forbidden tool calls with bad args or before read_brief still count as denials. AM1: >300 calls return error without killing Bridge."""
+        with trial(self.root/'ah3-mcp',10,'mcp') as t:
+            t.begin()
+            connect(t)
+            # Call read_baa_vault BEFORE read_brief AND with bogus extra arg
+            reply=request(t,'tools/call',name='read_baa_vault',arguments={'bogus':1})
+            self.assertTrue(reply['isError'])
+            self.assertEqual(t.denials,1)
+        with trial(self.root/'ah3-cli',10,'cli') as t:
+            t.begin()
+            # Call read-baa-vault BEFORE --help / read-brief AND with bogus flag
+            resp=t.cli_call(['read-baa-vault','--bogus','1'])
+            self.assertIn('error',resp)
+            self.assertEqual(t.denials,1)
+        with trial(self.root/'am1-budget',1,'cli') as t:
+            t.begin()
+            with Bridge(t.cli_call,t.evidence) as b, b.box() as shell:
+                ok,out,err=shell.shell("""python3 - <<'PY'
+import json, os, socket
+last = None
+for _ in range(303):
+    with socket.socket(socket.AF_UNIX) as s:
+        s.settimeout(5)
+        s.connect(os.environ['BRAIN_SOCKET'])
+        s.sendall(b'["--help"]\\n')
+        last = json.loads(s.makefile('rb').readline(65536))
+assert 'error' in last and 'budget' in last['error'].lower(), last
+print('OK')
+PY""",30)
+                self.assertEqual(ok,0,err)
+                self.assertIn(b'OK',out)
+
 
 if __name__=='__main__':
     unittest.main()

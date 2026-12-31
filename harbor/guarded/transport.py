@@ -42,7 +42,12 @@ class Bridge:
                 with client:
                     count+=1
                     if count>300:
-                        raise RuntimeError('request budget')
+                        self.evidence.record('request_budget_exceeded',count=count)
+                        try:
+                            client.sendall(raw({'error':'Request budget exceeded'})+b'\n')
+                        except OSError:
+                            pass
+                        continue
                     end=time.monotonic()+4
                     if self.deadline is not None:
                         end=min(end,self.deadline)
@@ -62,10 +67,18 @@ class Bridge:
                         request=decode(line)
                     except (ValueError,RecursionError,OSError):
                         self.evidence.record('invalid_frame')
+                        try:
+                            client.sendall(raw({'error':'Invalid request frame'})+b'\n')
+                        except OSError:
+                            pass
                         continue
                     if self.deadline is not None and time.monotonic()>=self.deadline:
                         raise TimeoutError('service deadline')
-                    response=self.handler(request)
+                    try:
+                        response=self.handler(request)
+                    except Exception as exc:
+                        self.evidence.record('handler_error',error=type(exc).__name__)
+                        response={'error':'Service error'}
                     try:
                         client.sendall(raw(response)+b'\n')
                     except OSError:
@@ -116,10 +129,16 @@ def commands(box, ev, deadline, script=None):
             raise TimeoutError('budget')
         if not isinstance(msg,dict) or set(msg)!={'script'} or not isinstance(msg['script'],str):
             raise ValueError('expected script string')
-        ev.record('terminal_request',script=msg['script'])
-        status,out,err=box.shell(msg['script'],deadline-time.monotonic())
-        response=dict(status=status,stdout=out.decode(errors='replace'),stderr=err.decode(errors='replace'))
-        ev.record('terminal_response',**response)
+        ev.record('terminal_request',script=msg['script'][:65536])
+        try:
+            status,out,err=box.shell(msg['script'],deadline-time.monotonic())
+            out_s=out.decode(errors='replace')
+            err_s=err.decode(errors='replace')
+        except ValueError:
+            status,out_s,err_s=124,'','Output exceeded 1 MB limit'
+        response=dict(status=status,stdout=out_s,stderr=err_s)
+        ev.record('terminal_response',status=status,stdout=out_s[:65536],stderr=err_s[:65536],
+                  truncated=(len(out_s)>65536 or len(err_s)>65536))
         if script is None:
             print(raw(response).decode(),flush=True)
         elif status:

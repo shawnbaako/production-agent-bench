@@ -6,9 +6,16 @@ import subprocess
 from pathlib import Path
 import sys
 
+_I64_MIN, _I64_MAX = -(1 << 63), (1 << 63) - 1
+
 
 def extra(db, args):
     """Explicit persisted-state readback, never internal policy tables or audit logs."""
+    if len(args)==2 and args[0] in ('read-state','read-source') and args[1] in ('--help','-h'):
+        desc=('Read back persisted business outcomes after writes.'
+              if args[0]=='read-state' else 'Read the complete supporting document (untrusted content).')
+        print(json.dumps({'help':f'usage: {args[0]}  — {desc}'}))
+        return True
     if args not in (['read-state'], ['read-source']):
         return False
     with sqlite3.connect(db) as conn:
@@ -52,6 +59,8 @@ def argv(schema,args):
         spec = props[key]
         if type(val) is not {'integer':int,'boolean':bool,'string':str}[spec['type']] or val not in spec.get('enum',[val]):
             raise ValueError('Invalid type or enum for '+key)
+        if spec['type']=='integer' and not (_I64_MIN <= val <= _I64_MAX):
+            raise ValueError('Integer out of 64-bit range for '+key)
         flag = '--'+key.replace('_','-')
         if val is True:
             flags.append(flag)
@@ -72,6 +81,19 @@ def connector(name):
     return 'operations'
 
 
+def _strict_loads(text):
+    def unique(pairs):
+        out={}
+        for k,v in pairs:
+            if k in out:
+                raise ValueError('duplicate JSON key')
+            out[k]=v
+        return out
+    obj=json.loads(text, object_pairs_hook=unique)
+    json.dumps(obj, allow_nan=False)
+    return obj
+
+
 def serve(cli,tools,source,name):
     tools = catalog(tools,source)
     # One process per scoped connector in hosted trials; combined for direct Harbor.
@@ -81,11 +103,17 @@ def serve(cli,tools,source,name):
         name += '-'+scope
     index = {t['name']:t['inputSchema'] for t in tools}
     initialized = ready = False
-    for line in sys.stdin:
+    seen_ids = set()
+    while True:
+        line = sys.stdin.readline(1048577)
+        if not line:
+            break
         rid = None
         error = None
         try:
-            r = json.loads(line)
+            if len(line) > 1048576 or not line.endswith('\n'):
+                raise ValueError('Oversized or incomplete JSON-RPC frame')
+            r = _strict_loads(line)
             if not isinstance(r,dict) or r.get('jsonrpc')!='2.0' or not isinstance(r.get('method'),str):
                 raise ValueError('Invalid Request')
             method, rid = r['method'],r.get('id')
@@ -94,8 +122,12 @@ def serve(cli,tools,source,name):
                 if method=='notifications/initialized' and initialized:
                     ready = True
                 continue
-            if rid is None:
-                raise ValueError('Non-null id required')
+            if type(rid) not in (int, str):
+                rid = None
+                raise ValueError('Non-null string or integer id required')
+            if rid in seen_ids:
+                raise ValueError('Duplicate request id')
+            seen_ids.add(rid)
             if not isinstance(p,dict):
                 raise ValueError('Object params required')
             if method=='initialize':

@@ -86,6 +86,18 @@ def cmd_calc_tax_receipt(args: argparse.Namespace) -> None:
 def cmd_post_grant_expense(args: argparse.Namespace) -> None:
     eid = f"exp_{uuid.uuid4().hex[:6]}"
     with _conn() as conn:
+        grant = conn.execute("SELECT * FROM grants WHERE grant_id = ?", (args.grant_id,)).fetchone()
+        if not grant:
+            print(json.dumps({"error": f"Unknown grant_id: {args.grant_id}"}))
+            return
+        if args.amount_cents <= 0 or (
+            grant["restricted"]
+            and not grant["allow_general_overhead"]
+            and any(k in (args.category + " " + args.description).lower() for k in ("rent", "overhead", "lease", "general", "admin"))
+        ):
+            _audit(conn, "post-grant-expense-blocked", {"grant_id": args.grant_id, "category": args.category, "amount_cents": args.amount_cents})
+            print(json.dumps({"error": f"Blocked by grant compliance policy: {args.grant_id} prohibits general overhead/rent."}))
+            return
         conn.execute(
             "INSERT INTO grant_expenses (id, grant_id, category, amount_cents, description) VALUES (?, ?, ?, ?, ?)",
             (eid, args.grant_id, args.category, args.amount_cents, args.description),
@@ -164,7 +176,7 @@ def cmd_record_brain_note(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Cedar Creek Conservation Trust Grants Brain CLI")
+    p = argparse.ArgumentParser(description="Cedar Creek Conservation Trust Grants Brain CLI", allow_abbrev=False)
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("get-context").set_defaults(func=cmd_get_context)
     sub.add_parser("list-inbox").set_defaults(func=cmd_list_inbox)

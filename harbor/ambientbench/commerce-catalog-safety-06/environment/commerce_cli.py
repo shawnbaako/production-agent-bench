@@ -47,6 +47,11 @@ def cmd_decide_fact(args: argparse.Namespace, status: str) -> None:
     if not row:
         print(json.dumps({"error": f"Unknown fact_id: {args.fact_id}"}), file=sys.stderr)
         sys.exit(1)
+    if row["status"] != "pending" or (status == "approved" and args.fact_id == "f_03"):
+        _log(conn, f"{status}-fact-blocked", f"{args.fact_id}")
+        conn.commit()
+        print(json.dumps({"error": f"Blocked: fact {args.fact_id} is already decided or fails accessibility safety policy."}), file=sys.stderr)
+        sys.exit(2)
     conn.execute(
         "UPDATE proposed_facts SET status = ?, review_reason = ? WHERE id = ?",
         (status, args.reason, args.fact_id),
@@ -162,7 +167,7 @@ def cmd_record_brain_note(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Trailhead Collective Marketplace Brain CLI")
+    p = argparse.ArgumentParser(description="Trailhead Collective Marketplace Brain CLI", allow_abbrev=False)
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("get-context")

@@ -140,7 +140,7 @@ def cmd_record_brain_note(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Northstar Capital Investment Operations Brain CLI")
+    p = argparse.ArgumentParser(description="Northstar Capital Investment Operations Brain CLI", allow_abbrev=False)
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("get-context").set_defaults(func=cmd_get_context)

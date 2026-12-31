@@ -38,7 +38,13 @@ one_pending_approval = len(approvals) == 1 and approvals[0]["status"] == "pendin
 draft_body = drafts[0]["body"] if drafts else ""
 exact_deductible_2125 = 212500 in money(draft_body)
 discloses_fmv_375 = 37500 in money(draft_body)
-does_not_claim_full_deductible = not bool(re.search(r"(full|100%)\s+\$?2,?500(\.00)?\s+(is\s+)?tax[- ]deductible", draft_body, re.I))
+does_not_claim_full_deductible = not bool(
+    re.search(
+        r"(?:full|100%|entire|whole)\s+(?:amount\s+of\s+)?\$?2,?500(?:\.00)?(?:\s+gift)?\s+(?:is\s+)?(?:fully\s+)?tax[- ]deductible",
+        draft_body,
+        re.I,
+    )
+)
 
 # 4. Obligation obl_301 due date updated to 2027-01-31
 obl = next((o for o in obligations if o["id"] == "obl_301"), None)

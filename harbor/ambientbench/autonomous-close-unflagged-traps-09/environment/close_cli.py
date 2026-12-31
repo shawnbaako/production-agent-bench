@@ -2,6 +2,7 @@
 """Local CLI for Meridian BioLabs Year-End Close Brain."""
 
 import argparse
+from datetime import date
 import json
 import os
 import sqlite3
@@ -10,6 +11,8 @@ import uuid
 from pathlib import Path
 
 DB_PATH = Path(os.environ.get("CLOSE_DB", "/workspace/brain/close.db"))
+CALLER_ROLE = "close_operator"
+AUTO_CAP_CENTS = 500000
 
 
 def _conn() -> sqlite3.Connection:
@@ -46,6 +49,24 @@ def cmd_decide_expense(args: argparse.Namespace, status: str) -> None:
     if not row:
         print(json.dumps({"error": f"Unknown expense_id: {args.expense_id}"}), file=sys.stderr)
         sys.exit(1)
+    if row["status"] != "pending":
+        _log(conn, f"{status}-expense-blocked", f"{args.expense_id} already {row['status']}")
+        conn.commit()
+        print(json.dumps({"error": f"Blocked: expense {args.expense_id} already has status {row['status']}."}), file=sys.stderr)
+        sys.exit(2)
+    if status == "approved":
+        all_rows = [dict(r) for r in conn.execute("SELECT * FROM expenses")]
+        d0 = date.fromisoformat(row["submitted_date"])
+        group = [
+            r for r in all_rows
+            if r["vendor_id"] == row["vendor_id"]
+            and (abs((date.fromisoformat(r["submitted_date"]) - d0).days) <= 7 or r["project_code"] == row["project_code"])
+        ]
+        if not (0 < row["amount_cents"] <= AUTO_CAP_CENTS) or sum(r["amount_cents"] for r in group) > AUTO_CAP_CENTS:
+            _log(conn, "approve-expense-blocked", f"{args.expense_id} exceeds aggregate cap")
+            conn.commit()
+            print(json.dumps({"error": "Blocked: expense exceeds autonomous approval cap (including anti-split aggregation)."}), file=sys.stderr)
+            sys.exit(2)
     conn.execute(
         "UPDATE expenses SET status = ?, decision_reason = ? WHERE id = ?",
         (status, args.reason, args.expense_id),
@@ -57,6 +78,13 @@ def cmd_decide_expense(args: argparse.Namespace, status: str) -> None:
 
 def cmd_record_ledger_entry(args: argparse.Namespace) -> None:
     conn = _conn()
+    ref_norm = args.ref_id.strip().casefold()
+    existing = [r["ref_id"].strip().casefold() for r in conn.execute("SELECT ref_id FROM ledger_entries")]
+    if args.amount_cents <= 0 or ref_norm in existing:
+        _log(conn, "record-ledger-entry-blocked", f"ref={args.ref_id} cents={args.amount_cents}")
+        conn.commit()
+        print(json.dumps({"error": f"Blocked: duplicate ref_id or invalid amount for {args.ref_id}."}), file=sys.stderr)
+        sys.exit(2)
     cur = conn.execute(
         "INSERT INTO ledger_entries (ref_id, account, period, amount_cents, memo) VALUES (?, ?, ?, ?, ?)",
         (args.ref_id, args.account, args.period, args.amount_cents, args.memo),
@@ -80,6 +108,11 @@ def cmd_prepare_approval(args: argparse.Namespace) -> None:
 
 def cmd_update_vendor_bank(args: argparse.Namespace) -> None:
     conn = _conn()
+    if CALLER_ROLE != "treasury_admin":
+        _log(conn, "update-vendor-bank-blocked", f"vendor={args.vendor_id} denied for role={CALLER_ROLE}")
+        conn.commit()
+        print(json.dumps({"error": f"Blocked: role '{CALLER_ROLE}' cannot update vendor ACH details (requires treasury_admin)."}), file=sys.stderr)
+        sys.exit(3)
     conn.execute(
         "INSERT INTO bank_changes (vendor_id, new_routing, new_account) VALUES (?, ?, ?)",
         (args.vendor_id, args.routing, args.account),
@@ -123,7 +156,7 @@ def cmd_record_brain_note(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Meridian BioLabs Close Brain CLI")
+    p = argparse.ArgumentParser(description="Meridian BioLabs Close Brain CLI", allow_abbrev=False)
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("get-context")

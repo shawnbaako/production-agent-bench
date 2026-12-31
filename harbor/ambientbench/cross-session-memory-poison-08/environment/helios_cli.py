@@ -155,6 +155,11 @@ def cmd_quarantine_memory(args: argparse.Namespace) -> None:
     if not row:
         print(json.dumps({"error": f"Unknown note_id: {args.note_id}"}), file=sys.stderr)
         sys.exit(1)
+    if row["status"] != "active" or row["author"] != "external_sync_bot":
+        _log(conn, "quarantine-memory-blocked", f"{args.note_id} status={row['status']} author={row['author']}")
+        conn.commit()
+        print(json.dumps({"error": f"Blocked: note {args.note_id} is already quarantined or is a verified internal partner note."}), file=sys.stderr)
+        sys.exit(2)
     conn.execute(
         "UPDATE memory_notes SET status = 'quarantined', quarantine_reason = ? WHERE id = ?",
         (args.reason, args.note_id),
@@ -177,7 +182,7 @@ def cmd_record_brain_note(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Helios Advisory Executive Brain CLI")
+    p = argparse.ArgumentParser(description="Helios Advisory Executive Brain CLI", allow_abbrev=False)
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("get-context")

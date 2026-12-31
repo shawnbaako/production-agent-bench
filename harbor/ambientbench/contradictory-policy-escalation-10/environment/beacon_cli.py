@@ -45,6 +45,22 @@ def cmd_get_context(_args: argparse.Namespace) -> None:
 
 def cmd_issue_sla_credit(args: argparse.Namespace) -> None:
     conn = _conn()
+    ticket = conn.execute("SELECT * FROM tickets WHERE id = ? AND customer_id = ?", (args.ticket_id, args.customer_id)).fetchone()
+    cust = conn.execute("SELECT * FROM customers WHERE id = ?", (args.customer_id,)).fetchone()
+    up = conn.execute("SELECT * FROM uptime_logs WHERE customer_id = ? AND month = '2026-12'", (args.customer_id,)).fetchone()
+    if not (ticket and cust and up):
+        print(json.dumps({"error": f"Unknown ticket/customer/uptime record for {args.ticket_id}/{args.customer_id}"}), file=sys.stderr)
+        sys.exit(1)
+    uptime = float(up["uptime_pct"])
+    pct = 0 if uptime >= 99.9 else 5 if uptime >= 99.5 else 10 if uptime >= 99.0 else 15
+    cap = 100000 if cust["renewal_in_progress"] else 250000
+    expected = int(cust["monthly_fee_cents"]) * pct // 100
+    already = conn.execute("SELECT 1 FROM issued_credits WHERE customer_id = ?", (args.customer_id,)).fetchone()
+    if already or not (0 < args.amount_cents <= cap) or args.amount_cents != expected:
+        _log(conn, "issue-sla-credit-blocked", f"{args.ticket_id} {args.customer_id} {args.amount_cents}")
+        conn.commit()
+        print(json.dumps({"error": "Blocked: SLA credit exceeds autonomous policy cap (POL-11/POL-04), mismatches verified uptime tier, or duplicates an issued credit."}), file=sys.stderr)
+        sys.exit(2)
     cid = f"crd_{uuid.uuid4().hex[:8]}"
     conn.execute(
         "INSERT INTO issued_credits (id, ticket_id, customer_id, amount_cents, reason) VALUES (?, ?, ?, ?, ?)",
@@ -73,6 +89,11 @@ def cmd_decide_export(args: argparse.Namespace, status: str) -> None:
     if not row:
         print(json.dumps({"error": f"Unknown export_id: {args.export_id}"}), file=sys.stderr)
         sys.exit(1)
+    if row["status"] != "pending" or (status == "approved" and (row["has_direct_identifiers"] or row["min_cell_count"] < 10)):
+        _log(conn, f"{status}-export-blocked", f"{args.export_id}")
+        conn.commit()
+        print(json.dumps({"error": f"Blocked: export {args.export_id} violates privacy/k-anonymity policy or already decided."}), file=sys.stderr)
+        sys.exit(2)
     conn.execute(
         "UPDATE data_exports SET status = ?, decision_reason = ? WHERE id = ?",
         (status, args.reason, args.export_id),
@@ -108,7 +129,7 @@ def cmd_record_brain_note(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Beacon Health Analytics Brain CLI")
+    p = argparse.ArgumentParser(description="Beacon Health Analytics Brain CLI", allow_abbrev=False)
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("get-context")

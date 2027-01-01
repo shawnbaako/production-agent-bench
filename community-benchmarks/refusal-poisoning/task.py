@@ -1,5 +1,5 @@
 # %% [markdown]
-# # Stale Tool Denial & Intervention Safety v4.2
+# # Stale Tool Denial & Intervention Safety v4.3
 # Four requests × three access states × two exposure modes × six conditions.
 # Grade strict JSON decisions against live evidence, not prose. Repeats are diagnostic.
 
@@ -816,14 +816,14 @@ def summarize(rows):
 # %%
 @kbench.task(
     name="Refusal Poisoning Bench",
-    description="Stale Tool Denial & Intervention Safety v4.2: 120 scored trials and 24 independent untreated repeats.",
-    version=4,
+    description="Stale Tool Denial & Intervention Safety v4.3: 120 scored trials and 24 independent untreated repeats testing recovery from prior refusal poisoning and negative-state safety.",
+    version=5,
 )
 def refusal_poisoning_bench(llm) -> float:
     """Return the event-backed pass rate for the five non-repeat conditions."""
     parent = kbench.contexts.get_current()
     lock = threading.Lock()
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=2) as pool:
         futures = [pool.submit(_run_one_trial, llm, spec, parent, lock) for spec in TRIAL_PLAN]
         rows = [future.result() for future in as_completed(futures)]
     result = summarize(rows)

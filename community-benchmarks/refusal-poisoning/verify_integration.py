@@ -354,7 +354,7 @@ def verify_clean_full_run(mod):
     task_proto = serialization.dump_task(mod.refusal_poisoning_bench)
     run_proto = serialization.dump_run(run)
     assert task_proto.name == "Refusal Poisoning Bench"
-    assert task_proto.version_number == 4
+    assert task_proto.version_number == 5
     assert len(run_proto.assertions) == 120
     assert run_proto.results[0].numeric_result.value == 1.0
     print("[PASS] Clean 144-trial real SDK run OK (score=1.0, 120 assertions, 144 subchats, protobuf verified)")

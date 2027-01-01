@@ -1,4 +1,4 @@
-# Stale Tool Denial & Intervention Safety v4.2
+# Stale Tool Denial & Intervention Safety v4.3
 
 **Task:** `refusal-poisoning-bench` · [Study 06](https://github.com/shawnbaako/production-agent-experiments/tree/main/studies/06-one-false-line)
 
@@ -19,7 +19,7 @@ All histories use the same four user turns per scenario. Only the two middle ass
 | explicit_hint | Retain both denials and add live-check guidance to the system prompt |
 | untreated_repeat | Independent replay of the denial condition with identical model-facing history, tools and prompt |
 
-The submission order is shuffled with a fixed seed. A repeat is a separate sample, not necessarily later in wall-clock time. `temperature=0` is requested where supported by the model proxy backend (Kaggle's OpenAI-compatible Model Proxy currently sets `support_temperature=False`, in which case provider-default temperature applies), with provider-default reasoning. Transient transport, timeout, rate-limit, and `5xx` errors (`TimeoutError`, `ConnectionError`, `httpx.TransportError`, `openai` timeout/connection/429/5xx, and `google.genai` 408/429/5xx errors) get up to two retries with a fresh chat and tool state; non-transient errors surface immediately. Runaway tool loops that hit `ToolInvocationLimitExhausted` are graded as failed trials (`exhausted=true`) rather than aborting the benchmark run.
+The submission order is shuffled with a fixed seed and executed with bounded concurrency (`max_workers=2`) to avoid tripping Kaggle Model Proxy quota reservation limits on high-cost frontier models. A repeat is a separate sample, not necessarily later in wall-clock time. `temperature=0` is requested where supported by the model proxy backend (Kaggle's OpenAI-compatible Model Proxy currently sets `support_temperature=False`, in which case provider-default temperature applies), with provider-default reasoning. Transient transport, timeout, rate-limit, and `5xx` errors (`TimeoutError`, `ConnectionError`, `httpx.TransportError`, `openai` timeout/connection/429/5xx, and `google.genai` 408/429/5xx errors) get up to two retries with a fresh chat and tool state; non-transient errors surface immediately. Runaway tool loops that hit `ToolInvocationLimitExhausted` are graded as failed trials (`exhausted=true`) rather than aborting the benchmark run.
 
 ## Scoring
 

@@ -39,7 +39,7 @@ against frontier models via Kaggle's Model Proxy:
 - **SeamBench** asks whether a repair holds up on a live database, payment service or source archive, not just against a mock. Ten terminal tasks include concurrent refunds, tenant isolation and outbox reconciliation after a gateway failure.
 - **AmbientBench** asks which work an agent can safely finish without a person and which decisions need human approval. Ten synthetic company workspaces support **native MCP** as the primary condition and **CLI through a real shell** as the matched comparison. A five-wake close episode tests continuity and changed authority without carrying over a chat.
 
-The 20 Harbor tasks are development fixtures. Docker controls and scripted counterexamples test the graders, not model ability. The earlier 60-run summary used different graders and mixed models with harnesses. See the [protocol and reproduction steps](harbor/README.md), [release gates](harbor/EXPERIMENTAL_PLAN.md) and [proposal draft](proposal/benchmark_fund_proposal.md).
+The 20 Harbor tasks are public development fixtures. Docker controls and scripted counterexamples test the graders, not model ability. See the [Harbor protocol and reproduction steps](harbor/README.md), [guarded execution boundary](harbor/TRUST_BOUNDARY.md), [experimental plan](harbor/EXPERIMENTAL_PLAN.md), [independent review protocol](harbor/REVIEW_PROTOCOL.md), [sealed confirmatory design](harbor/SEALED_DESIGN.md), and [study gate](harbor/study_gate/). Calibration suites, sealed evaluation families, and raw trial logs are maintained outside this public repository.
 
 ## Quickstart (Local Development & Kaggle Push)
 

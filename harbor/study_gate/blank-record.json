@@ -1,0 +1,38 @@
+{
+  "controlled_version": "",
+  "review_records": [
+    {
+      "stage": "",
+      "track": "",
+      "case_id": "",
+      "family_id": "",
+      "lineage_id": "",
+      "exposure_status": "",
+      "exposure_history": {"path": "", "sha256": ""},
+      "artifact_version": "",
+      "artifact": {"path": "", "sha256": ""},
+      "preregistration": {"path": "", "sha256": ""},
+      "criteria": {"path": "", "sha256": ""},
+      "custody": {"path": "", "sha256": ""},
+      "budget": {"path": "", "sha256": ""},
+      "operator": {"path": "", "sha256": ""},
+      "primary_decisions": [
+        {"reviewer_id": "", "role": "", "qualification_ref": {"path": "", "sha256": ""}, "decision": "", "record": {"path": "", "sha256": ""}},
+        {"reviewer_id": "", "role": "", "qualification_ref": {"path": "", "sha256": ""}, "decision": "", "record": {"path": "", "sha256": ""}}
+      ],
+      "final_disposition": "",
+      "adjudication_evidence": {"path": "", "sha256": ""},
+      "material_disputes": "",
+      "override_rationale": {"path": "", "sha256": ""}
+    }
+  ],
+  "inventory": [
+    {"stage": "development", "family_id": "", "lineage_id": "", "exposure_status": "", "exposure_history": {"path": "", "sha256": ""}, "provenance": {"path": "", "sha256": ""}, "custody": {"path": "", "sha256": ""}},
+    {"stage": "reserve", "family_id": "", "lineage_id": "", "exposure_status": "", "exposure_history": {"path": "", "sha256": ""}, "provenance": {"path": "", "sha256": ""}, "custody": {"path": "", "sha256": ""}}
+  ],
+  "attestations": [
+    {"role": "methods", "reviewer_id": "", "disposition": "", "record": {"path": "", "sha256": ""}},
+    {"role": "reproduction", "reviewer_id": "", "disposition": "", "record": {"path": "", "sha256": ""}}
+  ],
+  "signoff": {"path": "", "sha256": ""}
+}

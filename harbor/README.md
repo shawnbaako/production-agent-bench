@@ -12,6 +12,10 @@ See [local control results and limitations](evidence/README.md) for the referenc
 
 The direct Harbor and hosted examples below are **development controls**, not the isolated scoring path. An official Harbor reward file alone is not evidence of a guarded run. The two protocols have different submission and authorization constraints.
 
+## Confirmatory governance & study gate
+
+Independent validation, holdout selection, and evidence verification are governed by [the review protocol](REVIEW_PROTOCOL.md), [the sealed confirmatory design](SEALED_DESIGN.md) (HOLD-by-default; no sealed split has been selected or scored), and the read-only digest linter in [the study gate](study_gate/). Private calibration fixtures, raw trial logs, and held-out families are maintained outside this public repository.
+
 ## What changed and why
 
 | Seam | Verification target |
@@ -113,4 +117,4 @@ Use `python3 -B harbor/common/compare.py /private/episode/{1,2,3,4,5}.json` for 
 
 ## Interpretation
 
-See [the experimental plan](EXPERIMENTAL_PLAN.md) for host research, uncertainty and release gates. The [funding draft](../proposal/benchmark_fund_proposal.md) preserves the earlier pilot as unaudited history. No current model rankings, autonomy rate, cost advantage, or shortcut resistance follow from positive and negative controls alone.
+See [the experimental plan](EXPERIMENTAL_PLAN.md) and [sealed confirmatory design](SEALED_DESIGN.md) for host research, uncertainty, and release gates. No current model rankings, autonomy rate, cost advantage, or shortcut resistance follow from positive and negative development controls alone.
